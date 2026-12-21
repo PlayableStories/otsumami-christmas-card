@@ -549,15 +549,7 @@ function startGame(stage, cardComplete) {
       return `<image href="${artUrl("bg-street")}" x="0" y="0" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>
         <text x="199" y="146" text-anchor="middle" font-family="'Yuji Syuku', 'Hiragino Mincho ProN', serif" font-size="28" fill="${CREAM}" letter-spacing="14">おつまみ</text>
         <text x="64" y="136" text-anchor="middle" font-family="'Yuji Syuku', serif" font-size="20" fill="${INK}">和</text>
-        ${snow}
-        <g transform="translate(290 236) rotate(4)">
-          ${shape("M-54 -48 H54 V52 H-54 Z", "#fffdf6", 4)}
-          <circle cx="0" cy="-42" r="5" fill="${RED}" stroke="${INK}" stroke-width="2"/>
-          <text x="0" y="-19" text-anchor="middle" font-family="'Yuji Syuku', Georgia, serif" font-size="15" fill="${INK}">THE REGULAR</text>
-          <path d="M-40 -9 H40" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="0" y="12" text-anchor="middle" font-family="Caveat, cursive" font-size="19" fill="${INK}">for</text>
-          <text class="ot-name" x="0" y="37" text-anchor="middle" font-family="Caveat, cursive" font-size="24" fill="${RED}"></text>
-        </g>`;
+        ${snow}`;
     },
     // The cutlet image in 5 strips. The cut faces are masked to the cutlet's own outline.
     katsu(kind) {
@@ -800,9 +792,8 @@ function startGame(stage, cardComplete) {
      ===================================================================== */
   function panel1() {
     const p = makePanel({ h: 300, caption: "A cold evening. The usual order comes in.",
-      label: "A railway-arch food stall at night, snow falling. An order ticket reads: The regular, for " + toName });
+      label: "A railway-arch food stall at night, snow falling. Choose chicken or aubergine katsu." });
     draw(p.svg, ART.street());
-    p.svg.querySelector(".ot-name").textContent = toName;
 
     const row = document.createElement("div");
     row.className = "ot-choices";
@@ -1064,10 +1055,10 @@ function startGame(stage, cardComplete) {
         wisps.forEach(g => setSteam(g, 0.95));
         // Once the cloud has gone, the steam settles back to a normal gentle rise.
         later(() => {
-          burst.forEach(g => { g.style.transition = "opacity 1.2s ease"; g.style.opacity = "0"; });
+          burst.forEach((g, i) => { g.style.transition = "opacity 1.2s ease"; g.style.opacity = i === 1 ? "0.55" : "0"; });
           wisps.forEach((g, i) => {
             g.style.transition = "opacity 1.2s ease";
-            if (i < 3) setSteam(g, 0.45); else g.style.opacity = "0";
+            if (i < 6) setSteam(g, 0.65); else g.style.opacity = "0";
           });
         }, 1700);
         sfx(p.svg, "ほかほか", 200, 120, 36);
@@ -1153,7 +1144,7 @@ function startGame(stage, cardComplete) {
      ===================================================================== */
   function panel7() {
     const p = gamePanel({ h: 400, caption: "",
-      label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas. Tap the bowl to take it." });
+      label: "The chef holds out a steaming bowl and says: Regular for you. Merry Christmas. Tap the bowl to take it." });
     // The whole handover is one rendered scene: chef, sun and the bowl for this order.
     const href = artUrl("chef-handover-" + state.kind);
     draw(p.svg, `<image href="${href}" x="0" y="0" width="400" height="400"/>`);
@@ -1174,7 +1165,7 @@ function startGame(stage, cardComplete) {
 
     const bubble = document.createElement("div");
     bubble.className = "ot-bubble";
-    bubble.textContent = "One regular, for " + toName + ". Merry Christmas.";
+    bubble.textContent = "Regular for you. Merry Christmas.";
     p.el.append(bubble);
     let taken = false;
 
@@ -1187,7 +1178,7 @@ function startGame(stage, cardComplete) {
       bowlG.style.transform = "scale(1.16)";
       warmUp(0.2);
       p.el.style.setProperty("--pw", "1");
-      bubble.textContent = "Enjoy it, " + toName + ". Same time next week?";
+      bubble.textContent = "Enjoy it. Same time next week?";
       later(() => {
         if (state.finished) return;
         state.finished = true;

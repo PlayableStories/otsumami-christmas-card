@@ -37,7 +37,7 @@ function startGame(stage, cardComplete) {
   const lidMessage = CARD.lidMessage ||
     "The best things take a little time. Thank you for being one of our regulars this year.";
 
-  const state = { kind: "chicken", warmth: 0, finished: false };
+  const state = { kind: "chicken", warmth: 0, finished: false, learned: { swipe: false, tap: false } };
   let alive = true;
 
   // Timers and animation frames we can stop when the card ends.
@@ -115,7 +115,8 @@ function startGame(stage, cardComplete) {
       border-radius:99px; white-space:nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
     /* tap: a pulsing ring on the exact spot */
     .ot-tap, .ot-hold { transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:6px; }
-    .ot-tap b, .ot-hold b { position:absolute; top:calc(100% + 4px); }
+    .ot-tap b, .ot-hold b { position:absolute; bottom:calc(100% + 8px); }
+    .ot-g b[hidden] { display:none; }
     .ot-tap i, .ot-hold i { display:block; width:50px; height:50px; border-radius:50%; border:4px solid var(--sun-red);
       background: rgba(255,255,255,.35); box-shadow: 0 0 0 3px rgba(255,255,255,.8), 0 0 14px rgba(211,47,39,.45);
       animation: ot-pulse 1.3s ease-in-out infinite; box-sizing:border-box; }
@@ -129,15 +130,15 @@ function startGame(stage, cardComplete) {
     .ot-hold.ot-holding b { background: var(--sun-red); }
     /* swipe: a red dot sliding down a track, ending in an arrow */
     .ot-swipe { left:50%; top:16%; height:56%; width:80px; transform:translateX(-50%); }
-    .ot-swipe .ot-track { position:absolute; left:50%; top:6px; bottom:44px; width:6px; margin-left:-3px; border-radius:3px;
+    .ot-swipe .ot-track { position:absolute; left:50%; top:6px; bottom:22px; width:6px; margin-left:-3px; border-radius:3px;
       background: linear-gradient(rgba(211,47,39,0), rgba(211,47,39,.65)); }
     .ot-swipe i { position:absolute; left:50%; top:0; width:34px; height:34px; margin-left:-17px; border-radius:50%;
       background: var(--sun-red); border:3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); box-sizing:border-box;
       animation: ot-swipe 1.6s cubic-bezier(.5,0,.6,1) infinite; }
-    .ot-swipe em { position:absolute; left:50%; bottom:30px; width:22px; height:22px; margin-left:-11px;
+    .ot-swipe em { position:absolute; left:50%; bottom:6px; width:22px; height:22px; margin-left:-11px;
       border-right:6px solid var(--sun-red); border-bottom:6px solid var(--sun-red); transform:rotate(45deg); box-sizing:border-box; }
-    .ot-swipe b { position:absolute; left:50%; bottom:0; transform:translateX(-50%); }
-    @keyframes ot-swipe { 0% { top:0; opacity:0; } 15% { opacity:1; } 75% { top:calc(100% - 84px); opacity:1; } 100% { top:calc(100% - 84px); opacity:0; } }
+    .ot-swipe b { position:absolute; left:calc(50% + 26px); top:32%; }
+    @keyframes ot-swipe { 0% { top:0; opacity:0; } 15% { opacity:1; } 75% { top:calc(100% - 60px); opacity:1; } 100% { top:calc(100% - 60px); opacity:0; } }
     .ot-nudge { animation: ot-nudge .45s ease; }
     .ot-tap.ot-nudge, .ot-hold.ot-nudge { animation: ot-nudge-c .45s ease; }
     @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
@@ -170,7 +171,7 @@ function startGame(stage, cardComplete) {
     @media (prefers-reduced-motion: reduce) {
       .ot-panel { transition: opacity .2s ease; transform:none; }
       .ot-tap i, .ot-hold i, .ot-wisp, .ot-bub, .ot-snow { animation:none; }
-      .ot-swipe i { animation:none; top:calc(100% - 84px); }
+      .ot-swipe i { animation:none; top:calc(100% - 60px); }
       .ot-wisp { opacity: var(--so, .5); }
       .ot-move { transition:none; }
     }
@@ -571,11 +572,24 @@ function startGame(stage, cardComplete) {
        hold  — press and hold the red circle      (cue: red ring that fills up while held, "hold")
      A panel sets one gesture at a time with setGesture(p, {...}) and clears it with setGesture(p, null).
   */
+  // Teach each gesture once: the first swipe and the first tap get the full cue with words.
+  // After that a tap shows just the red circle, and a swipe shows nothing at all, unless the
+  // player is idle for 5 seconds (or tries the wrong thing): then the swipe cue appears with a short hint.
   function setGesture(p, g) {
+    if (p.idleT) { cancel(p.idleT); p.idleT = null; }
     if (p.cue) { const old = p.cue; old.classList.add("ot-gone"); later(() => old.remove(), 400); p.cue = null; }
     p.g = g;
     if (!g) { p.el.classList.remove("ot-live"); return; }
     p.el.classList.add("ot-live");
+    const learned = state.learned[g.type];
+    if (g.type === "swipe" && learned) {
+      p.idleT = later(() => { if (p.g === g) showCue(p, g, g.hint || ""); }, 5000);
+      return;
+    }
+    showCue(p, g, learned ? "" : g.label);
+  }
+  function showCue(p, g, label) {
+    if (p.cue) return;
     const cue = document.createElement("div");
     cue.className = "ot-g ot-" + g.type;
     if (g.type === "swipe") {
@@ -585,13 +599,20 @@ function startGame(stage, cardComplete) {
       cue.style.left = (g.at.x / 400 * 100) + "%";
       cue.style.top = (g.at.y / p.h * 100) + "%";
     }
-    cue.querySelector("b").textContent = g.label;
     p.el.append(cue);
     p.cue = cue;
+    cueLabel(p, label);
   }
-  function cueLabel(p, text) { if (p.cue) p.cue.querySelector("b").textContent = text; }
-  // A small shake on the cue when a gesture didn't count, so the player looks at it.
+  function cueLabel(p, text) {
+    if (!p.cue) return;
+    const b = p.cue.querySelector("b");
+    b.textContent = text || "";
+    b.hidden = !text;
+  }
+  // When a gesture didn't count: show the hidden swipe hint, or shake the cue so the player looks at it.
   function nudge(p) {
+    const g = p.g;
+    if (!p.cue && g && g.type === "swipe") { showCue(p, g, g.hint || ""); return; }
     if (!p.cue) return;
     p.cue.classList.remove("ot-nudge"); void p.cue.offsetWidth; p.cue.classList.add("ot-nudge");
   }
@@ -607,7 +628,7 @@ function startGame(stage, cardComplete) {
       try { p.svg.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
       if (g.type === "tap") {
         start = null;
-        if (near(q, g)) g.fn(); else nudge(p);
+        if (near(q, g)) { state.learned.tap = true; g.fn(); } else nudge(p);
       } else if (g.type === "hold") {
         if (near(q, g)) { g.holding = true; p.cue.classList.add("ot-holding"); if (g.onHold) g.onHold(true); }
         else nudge(p);
@@ -620,7 +641,7 @@ function startGame(stage, cardComplete) {
       }
       if (g && g.type === "swipe" && start && e && e.type === "pointerup") {
         const dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (dy > 30 && dy > Math.abs(dx)) g.fn(); else nudge(p);
+        if (dy > 30 && dy > Math.abs(dx)) { state.learned.swipe = true; g.fn(); } else nudge(p);
       }
       start = null;
     };
@@ -831,7 +852,7 @@ function startGame(stage, cardComplete) {
 
     let phase = "drop", egg = 0, holding = false, eggG = null, bowl = null, stream = null;
 
-    setGesture(p, { type: "swipe", label: "swipe down", fn: katsuIn });
+    setGesture(p, { type: "swipe", label: "swipe down", hint: "drop the katsu in", fn: katsuIn });
 
     function katsuIn() {
       if (phase !== "drop") return;
@@ -847,7 +868,7 @@ function startGame(stage, cardComplete) {
         stream.style.opacity = "0";
         bowl = draw(p.svg, ART.eggBowl(), "translate(340 70) rotate(-10)");
         phase = "egg";
-        setGesture(p, { type: "hold", at: { x: 340, y: 68 }, r: 52, label: "hold to pour",
+        setGesture(p, { type: "hold", at: { x: 334, y: 172 }, r: 48, label: "hold to pour",
           onHold: on => { holding = on; cueLabel(p, on ? "pouring…" : (egg > 0 ? "keep holding" : "hold to pour")); } });
       }, 950);
     }
@@ -902,7 +923,7 @@ function startGame(stage, cardComplete) {
     const fog = lid.querySelector(".ot-lidfog");
     let phase = "drop", t = 0;
 
-    setGesture(p, { type: "swipe", label: "swipe down", fn: () => {
+    setGesture(p, { type: "swipe", label: "swipe down", hint: "cover with the lid", fn: () => {
       if (phase !== "drop") return;
       phase = "wait"; t = 0;
       setGesture(p, null);
@@ -951,7 +972,7 @@ function startGame(stage, cardComplete) {
     setSteam(steamG, 0.75);
     let phase = "drop", taps = 0;
 
-    setGesture(p, { type: "swipe", label: "swipe down", fn: () => {
+    setGesture(p, { type: "swipe", label: "swipe down", hint: "slide it onto the rice", fn: () => {
       if (phase !== "drop") return;
       phase = "slide";
       setGesture(p, null);
@@ -976,7 +997,6 @@ function startGame(stage, cardComplete) {
       }
       tops.insertAdjacentHTML("beforeend", m);
       if (taps >= 3) { phase = "done"; done(p, panel7, 0.16, 900); }
-      else cueLabel(p, taps === 1 ? "tap again" : "one more");
     }
   }
 

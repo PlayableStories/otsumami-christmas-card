@@ -88,13 +88,16 @@ function startGame(stage, cardComplete) {
     .ot-panel.ot-in { opacity:1; transform:none; }
     .ot-panel:nth-child(even) { border-radius:5px 3px 6px 4px; }
     .ot-panel svg { display:block; width:100%; height:auto; touch-action:auto; user-select:none; -webkit-user-select:none; }
+    .ot-strip, .ot-strip * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color: transparent; }
+    .ot-panel svg image { pointer-events:none; -webkit-user-drag:none; }
+    .ot-choice { -webkit-user-select:none; }
     .ot-panel.ot-live svg { touch-action:none; cursor:pointer; }
     .ot-tint { position:absolute; inset:0; pointer-events:none; mix-blend-mode:multiply; transition: background 1.4s ease;
       background: color-mix(in srgb, var(--cold) calc((1 - var(--pw, 0)) * 45%), color-mix(in srgb, var(--warm) calc(var(--pw, 0) * 38%), transparent)); }
     .ot-grain { position:absolute; inset:0; pointer-events:none; opacity:.22; mix-blend-mode:multiply;
       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .3 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
-    .ot-cap { position:absolute; left:8px; top:8px; max-width:68%; background:var(--paper); border:2.5px solid var(--ink);
-      padding:4px 9px 5px; font: 15px/1.25 'Yuji Syuku', Caveat, Georgia, serif; z-index:3;
+    .ot-cap { position:absolute; left:6px; top:6px; max-width:58%; background:var(--paper); border:2px solid var(--ink);
+      padding:2px 7px 3px; font: 12.5px/1.2 'Yuji Syuku', Caveat, Georgia, serif; z-index:3;
       box-shadow: 2px 2px 0 rgba(27,26,26,.2); }
     .ot-bubble { position:absolute; right:8px; top:12px; max-width:42%; background:#fff; border:3px solid var(--ink);
       border-radius: 22px 22px 22px 6px; padding:8px 11px 9px; font: 15px/1.3 'Yuji Syuku', Caveat, Georgia, serif; z-index:3;
@@ -174,6 +177,9 @@ function startGame(stage, cardComplete) {
   /* ---------- the strip ---------- */
   const strip = document.createElement("div");
   strip.className = "ot-strip" + (reduceMotion ? " ot-rm" : "");
+  // A long press (pouring the egg) must never open the phone's "save image" menu.
+  strip.addEventListener("contextmenu", e => e.preventDefault());
+  strip.addEventListener("dragstart", e => e.preventDefault());
   strip.setAttribute("role", "region");
   strip.setAttribute("aria-label", "Comic: The Regular");
   stage.append(style, strip);
@@ -1084,9 +1090,9 @@ function startGame(stage, cardComplete) {
       label: "A bowl of white rice. Swipe down to slide the katsu and egg on top, then tap the bowl to add spring onion and pickled ginger." });
     draw(p.svg, ART.backdrop(330));
     draw(p.svg, ART.riceBowl(), "translate(200 214)");
-    const panG = draw(p.svg, ART.pan(), "translate(186 86) scale(.6)");
+    const panG = draw(p.svg, ART.pan(), "translate(186 102) scale(.6)");
     panG.classList.add("ot-move");
-    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(179 84) scale(.55)");
+    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(179 100) scale(.55)");
     kat.classList.add("ot-move");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat);
@@ -1099,7 +1105,7 @@ function startGame(stage, cardComplete) {
       if (phase !== "drop") return;
       phase = "slide";
       setGesture(p, null);
-      panG.setAttribute("transform", "translate(250 96) scale(.6) rotate(28)");
+      panG.setAttribute("transform", "translate(250 110) scale(.6) rotate(28)");
       kat.setAttribute("transform", "translate(200 190) scale(.8)");
       sfx(p.svg, "するっ", 320, 150, 30);
       later(() => {

@@ -144,10 +144,10 @@ function startGame(stage, cardComplete) {
     @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
     @keyframes ot-nudge-c { 0%,100% { transform:translate(-50%,-50%) } 25% { transform:translate(calc(-50% - 8px),-50%) } 75% { transform:translate(calc(-50% + 8px),-50%) } }
     @keyframes ot-pulse { 0%,100% { transform:scale(.85); opacity:.75 } 50% { transform:scale(1.15); opacity:1 } }
-    .ot-fog { position:absolute; z-index:2; pointer-events:none; left:17%; width:66%; top:50.5%;
+    .ot-fog { position:absolute; z-index:2; pointer-events:none; left:22%; width:52%; top:56%;
       display:block; text-align:center; text-wrap:balance;
-      font: 15px/1.28 'Yuji Syuku', Caveat, Georgia, serif; color: rgba(255,255,255,.97);
-      text-shadow: 0 0 6px rgba(120,140,160,.9), 0 0 2px rgba(60,70,90,.8); }
+      font: 14px/1.28 'Yuji Syuku', Caveat, Georgia, serif; color: #fff;
+      text-shadow: 0 0 3px rgba(30,40,60,.95), 0 0 8px rgba(30,40,60,.7); }
     .ot-fog span { opacity:0; transition: opacity 1.1s ease; }
     .ot-fog span.ot-on { opacity:1; }
     .ot-wisp { opacity:0; transform-box: fill-box; transform-origin: 50% 100%; animation: ot-rise 3.2s ease-in-out infinite; }
@@ -959,10 +959,11 @@ function startGame(stage, cardComplete) {
       if (phase !== "drop") return;
       phase = "sliding";
       setGesture(p, null);
-      kat.setAttribute("transform", "translate(170 224) scale(.62)");
+      kat.setAttribute("transform", "translate(154 224) scale(.92)");
       sfx(p.svg, "ジュッ", 300, 170, 30);
       later(() => {
-        eggG = draw(p.svg, ART.egg(), "translate(166 222) scale(0.01)");
+        eggG = draw(p.svg, ART.egg(), "translate(154 222) scale(0.01)");
+        eggG.setAttribute("opacity", ".9");
         // The bowl sits top-right, away from the pan, so a finger on it doesn't hide the pour.
         stream = draw(p.svg, `<path d="M314 84 Q292 150 214 210" stroke="#f6c33c" stroke-width="8" fill="none" stroke-linecap="round"/>
           <path d="M314 84 Q292 150 214 210" stroke="#fff4c8" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
@@ -979,7 +980,7 @@ function startGame(stage, cardComplete) {
       if (holding) egg = Math.min(1, egg + dt / 3);
       bowl.setAttribute("transform", `translate(340 70) rotate(${holding ? -58 : -10})`);
       stream.style.opacity = holding ? "1" : "0";
-      eggG.setAttribute("transform", `translate(166 222) scale(${Math.max(0.01, egg).toFixed(3)})`);
+      eggG.setAttribute("transform", `translate(154 222) scale(${Math.max(0.01, egg * 0.78).toFixed(3)})`);
       if (p.cue) p.cue.style.setProperty("--pg", egg.toFixed(3));
       setSteam(steamG, 0.35 + egg * 0.3);
       if (egg >= 1) {
@@ -1003,10 +1004,10 @@ function startGame(stage, cardComplete) {
     draw(p.svg, ART.backdrop(330));
     draw(p.svg, `<g transform="translate(200 150)">${ART.sun(118)}</g>`).style.opacity = ".9";
     draw(p.svg, ART.pan(), "translate(200 262)");
-    const kat = draw(p.svg, ART.katsu(state.kind) + ART.egg(), "translate(200 258) scale(.62)");
+    const kat = draw(p.svg, ART.katsu(state.kind) + `<g transform="scale(.85)" opacity=".9">${ART.egg()}</g>`, "translate(188 258) scale(.92)");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat);
-    const lid = draw(p.svg, ART.lid(), "translate(200 112) scale(.9)");
+    const lid = draw(p.svg, ART.lid(), "translate(190 112) scale(.9)");
     lid.classList.add("ot-move");
     const steamG = draw(p.svg, ART.steam(1.4), "translate(200 230)");
     setSteam(steamG, 0.5);
@@ -1028,7 +1029,7 @@ function startGame(stage, cardComplete) {
       if (phase !== "drop") return;
       phase = "wait"; t = 0;
       setGesture(p, null);
-      lid.setAttribute("transform", "translate(200 252) scale(1.14)");
+      lid.setAttribute("transform", "translate(190 252) scale(.9)");
       sfx(p.svg, "コトッ", 320, 200, 28);
     } });
 
@@ -1036,13 +1037,12 @@ function startGame(stage, cardComplete) {
       if (phase !== "wait") return;
       t += dt;
       // Fog builds over the lid, then the words appear one by one (about 7 seconds).
-      if (fog) fog.setAttribute("opacity", Math.min(0.55, t / 2).toFixed(2));
       setSteam(steamG, Math.min(0.9, 0.5 + t / 8));
       const showUpTo = Math.floor(((t - 1.2) / 6.5) * spans.length);
       spans.forEach((s, i) => { if (i <= showUpTo) s.classList.add("ot-on"); });
       if (t > 10.5) {
         phase = "lift";
-        lid.setAttribute("transform", "translate(200 40) scale(.9)");
+        lid.setAttribute("transform", "translate(190 40) scale(.9)");
         lid.style.transition = "transform 1.1s ease, opacity 1.1s ease";
         lid.style.opacity = "0";
         fogDiv.style.transition = "opacity 1s ease";
@@ -1064,7 +1064,7 @@ function startGame(stage, cardComplete) {
     draw(p.svg, ART.riceBowl(), "translate(200 214)");
     const panG = draw(p.svg, ART.pan(), "translate(186 86) scale(.6)");
     panG.classList.add("ot-move");
-    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(186 84) scale(.42)");
+    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(179 84) scale(.55)");
     kat.classList.add("ot-move");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat);
@@ -1110,7 +1110,6 @@ function startGame(stage, cardComplete) {
       label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas. Tap the bowl to take it." });
     // The whole handover is one rendered scene: chef, sun and the bowl for this order.
     const scene = draw(p.svg, `<image href="${artUrl("chef-handover-" + state.kind)}" x="0" y="0" width="400" height="400"/>`);
-    scene.style.transition = "transform 1s cubic-bezier(.3,.7,.3,1)";
     const steamG = draw(p.svg, ART.steam(0.8), "translate(112 292)");
     setSteam(steamG, 0.9);
 
@@ -1126,19 +1125,14 @@ function startGame(stage, cardComplete) {
       if (taken) return;
       taken = true;
       setGesture(p, null);
-      scene.setAttribute("transform", "translate(156 326) scale(1.1) translate(-156 -326)");
       warmUp(0.2);
       p.el.style.setProperty("--pw", "1");
-      const end = document.createElement("p");
-      end.className = "ot-end";
-      end.textContent = "Same time next week?";
-      strip.append(end);
-      later(() => strip.scrollTo({ top: strip.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" }), 200);
+      bubble.textContent = "Enjoy it, " + toName + ". Same time next week?";
       later(() => {
         if (state.finished) return;
         state.finished = true;
         cardComplete();
-      }, 2200);
+      }, 5200);
     }
   }
 

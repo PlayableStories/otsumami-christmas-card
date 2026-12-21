@@ -679,6 +679,7 @@ function startGame(stage, cardComplete) {
     p.g = g;
     if (!g) { p.el.classList.remove("ot-live"); return; }
     p.el.classList.add("ot-live");
+    if (g.type === "free") return; // any tap counts; nothing to show
     const learned = state.learned[g.type];
     if (g.type === "swipe" && learned) {
       p.idleT = later(() => { if (p.g === g) showCue(p, g, g.hint || ""); }, 5000);
@@ -726,7 +727,10 @@ function startGame(stage, cardComplete) {
       try { p.svg.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
       if (g.type === "tap") {
         start = null;
-        if (near(q, g)) { state.learned.tap = true; g.fn(); } else nudge(p);
+        if (near(q, g)) { state.learned.tap = true; g.fn(q); } else nudge(p);
+      } else if (g.type === "free") {
+        start = null;
+        g.fn(q);
       } else if (g.type === "hold") {
         if (near(q, g)) { g.holding = true; p.cue.classList.add("ot-holding"); if (g.onHold) g.onHold(true); }
         else nudge(p);
@@ -1088,16 +1092,31 @@ function startGame(stage, cardComplete) {
       }, 1000);
     } });
 
-    function topping() {
-      if (phase !== "top") return;
+    // The first tap removes the circle and starts a 3-second window.
+    // Every tap in that window adds a topping where you tapped, up to 10.
+    function topping(q) {
+      if (phase === "top") {
+        phase = "topping";
+        setGesture(p, { type: "free", fn: topping });
+        later(finishToppings, 3000);
+      }
+      if (phase !== "topping" || taps >= 10) return;
       taps++;
+      const x = Math.max(-70, Math.min(70, (q ? q.x : 200) - 200));
+      const y = Math.max(-26, Math.min(10, (q ? q.y : 190) - 196));
       let m = "";
-      for (let i = 0; i < 4; i++) {
-        const x = -60 + ((taps * 37 + i * 41) % 120), y = -14 + ((taps * 13 + i * 9) % 22);
-        m += `<g transform="translate(${x} ${y}) rotate(${(i * 47 + taps * 31) % 180})">${i % 2 ? ART.ginger() : ART.onionRing()}</g>`;
+      if (taps % 2) {
+        for (let i = 0; i < 3; i++) m += `<g transform="translate(${x + (i - 1) * 9} ${y + (i % 2) * 6 - 3})">${ART.onionRing()}</g>`;
+      } else {
+        for (let i = 0; i < 2; i++) m += `<g transform="translate(${x + i * 6 - 3} ${y + i * 6 - 3}) rotate(${(taps * 37 + i * 50) % 180})">${ART.ginger()}</g>`;
       }
       tops.insertAdjacentHTML("beforeend", m);
-      if (taps >= 3) { phase = "done"; done(p, panel7, 0.16, 900); }
+      if (taps >= 10) finishToppings();
+    }
+    function finishToppings() {
+      if (phase !== "topping") return;
+      phase = "done";
+      done(p, panel7, 0.16, 900);
     }
   }
 
@@ -1111,12 +1130,14 @@ function startGame(stage, cardComplete) {
     // The whole handover is one rendered scene: chef, sun and the bowl for this order.
     const href = artUrl("chef-handover-" + state.kind);
     draw(p.svg, `<image href="${href}" x="0" y="0" width="400" height="400"/>`);
-    // The bowl, lifted out of the same picture with a soft-edged mask, so only the bowl can zoom.
-    const BX = 158, BY = 328;
+    // The bowl and the chef's hands, lifted out of the same picture so only they zoom.
+    // The mask follows their outline just outside the ink line, on the dark jacket, with a hair of softening.
+    const BX = 158, BY = 330;
+    const OUTLINE = "M60 402 L56 385 L51 368 L48 350 L49 334 L54 315 L62 301 L70 296 L79 299 L90 285 L115 275 L160 268 L205 275 L229 289 L237 299 L248 297 L258 309 L263 330 L264 350 L261 369 L257 387 L254 402 Z";
     const bowlG = draw(p.svg, `<defs>
-        <radialGradient id="ot-bowl-fade"><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-        <mask id="ot-bowl-m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
-          <ellipse cx="${BX}" cy="${BY}" rx="92" ry="66" fill="url(#ot-bowl-fade)"/></mask></defs>
+        <filter id="ot-bowl-soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".7"/></filter>
+        <mask id="ot-bowl-m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="420">
+          <path d="${OUTLINE}" fill="#fff" filter="url(#ot-bowl-soft)"/></mask></defs>
       <g mask="url(#ot-bowl-m)"><image href="${href}" x="0" y="0" width="400" height="400"/></g>`);
     bowlG.style.transformBox = "view-box";
     bowlG.style.transformOrigin = BX + "px " + BY + "px";

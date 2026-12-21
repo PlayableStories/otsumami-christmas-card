@@ -504,6 +504,104 @@ function startGame(stage, cardComplete) {
     }
   };
 
+
+  /* =====================================================================
+     RENDERED ART — images in assets/art/ replace the SVG drawings above.
+     Each image is fitted into the same footprint its SVG version used, so the game
+     logic is unchanged. The SVG functions stay as a fallback and as guides.
+     ===================================================================== */
+  // Image address. A single-file copy of the card can supply window.OT_ART = { name: dataURL }.
+  const artUrl = name => (window.OT_ART && window.OT_ART[name]) || "assets/art/" + name + ".webp";
+  const IMG = {"pot-of-oil": [900, 411], "chopping-board": [900, 387], "knife": [101, 700], "pan-with-tare": [1000, 353], "egg-layer": [800, 300], "egg-bowl": [500, 375], "lid": [900, 398], "rice-bowl": [900, 651], "cutlet-chicken": [800, 330], "cutlet-aubergine": [800, 279], "sun": [886, 900], "bg-street": [1200, 900], "bg-kitchen": [1200, 900], "chef-handover-chicken": [1200, 1200], "chef-handover-aubergine": [1200, 1200], "onion": [140, 138], "ginger": [140, 47]};
+  function fit(name, x, y, w, h) {
+    const [iw, ih] = IMG[name], k = Math.min(w / iw, h / ih), W = iw * k, H = ih * k;
+    return { x: x + (w - W) / 2, y: y + (h - H) / 2, w: W, h: H };
+  }
+  function img(name, x, y, w, h, extra) {
+    const r = fit(name, x, y, w, h);
+    return `<image href="${artUrl(name)}" x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" preserveAspectRatio="none" ${extra || ""}/>`;
+  }
+  const CUT_BOX = { chicken: [-89.7, -34.1, 174, 70], aubergine: [-84.8, -27.4, 167.6, 55.8] };
+  const LID_BOX = [-134, -104, 268, 116];
+  const svgDefs = ART.defs;
+  Object.assign(ART, {
+    defs() {
+      const mask = (id, name, b) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600">${img(name, b[0], b[1], b[2], b[3], 'filter="url(#ot-white)"')}</mask>`;
+      return svgDefs() + `
+        <filter id="ot-white"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+        <filter id="ot-fry"><feColorMatrix id="ot-fry-m" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+        ${mask("ot-m-chicken", "cutlet-chicken", CUT_BOX.chicken)}
+        ${mask("ot-m-aubergine", "cutlet-aubergine", CUT_BOX.aubergine)}
+        ${mask("ot-m-lid", "lid", LID_BOX)}`;
+    },
+    backdrop(h) {
+      return `<image href="${artUrl("bg-kitchen")}" x="0" y="0" width="400" height="${h}" preserveAspectRatio="xMidYMax slice"/>`;
+    },
+    street() {
+      let snow = "";
+      for (let i = 0; i < 26; i++) {
+        const x = (i * 53) % 400, d = 5 + (i % 5) * 1.7, dl = -(i * 0.77) % d;
+        snow += `<circle class="ot-snow" cx="${x}" cy="${(i * 37) % 60}" r="${1.5 + (i % 3)}" fill="#fff" opacity=".85"
+          style="animation-duration:${d}s;animation-delay:${dl}s"/>`;
+      }
+      return `<image href="${artUrl("bg-street")}" x="0" y="0" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>
+        <text x="199" y="146" text-anchor="middle" font-family="'Yuji Syuku', 'Hiragino Mincho ProN', serif" font-size="28" fill="${CREAM}" letter-spacing="14">おつまみ</text>
+        <text x="64" y="136" text-anchor="middle" font-family="'Yuji Syuku', serif" font-size="20" fill="${INK}">和</text>
+        ${snow}
+        <g transform="translate(290 236) rotate(4)">
+          ${shape("M-54 -48 H54 V52 H-54 Z", "#fffdf6", 4)}
+          <circle cx="0" cy="-42" r="5" fill="${RED}" stroke="${INK}" stroke-width="2"/>
+          <text x="0" y="-19" text-anchor="middle" font-family="'Yuji Syuku', Georgia, serif" font-size="15" fill="${INK}">THE REGULAR</text>
+          <path d="M-40 -9 H40" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="0" y="12" text-anchor="middle" font-family="Caveat, cursive" font-size="19" fill="${INK}">for</text>
+          <text class="ot-name" x="0" y="37" text-anchor="middle" font-family="Caveat, cursive" font-size="24" fill="${RED}"></text>
+        </g>`;
+    },
+    // The cutlet image in 5 strips. The cut faces are masked to the cutlet's own outline.
+    katsu(kind) {
+      const k = kind === "aubergine" ? "aubergine" : "chicken";
+      const b = CUT_BOX[k], inside = k === "aubergine" ? "#e3dca6" : "#fbf3e4";
+      const edges = [-49, -16, 17, 50];
+      let out = `<g class="ot-katsu">`;
+      for (let i = 0; i < 5; i++) {
+        out += `<g class="ot-piece ot-move" data-i="${i}"><g clip-path="url(#ot-clip${i})">
+          ${img("cutlet-" + k, b[0], b[1], b[2], b[3], 'class="ot-kimg"')}
+          <g mask="url(#ot-m-${k})">
+          ${i > 0 ? `<g class="ot-xsec ot-fade" opacity="0"><rect x="${edges[i - 1]}" y="-45" width="7" height="90" fill="${inside}"/><rect x="${edges[i - 1] + 6}" y="-45" width="2" height="90" fill="#9a5a1a" opacity=".5"/></g>` : ""}
+          ${i < 4 ? `<g class="ot-xsec ot-fade" opacity="0"><rect x="${edges[i] - 7}" y="-45" width="7" height="90" fill="${inside}"/><rect x="${edges[i] - 8}" y="-45" width="2" height="90" fill="#9a5a1a" opacity=".5"/></g>` : ""}
+          </g></g></g>`;
+      }
+      return out + `</g>`;
+    },
+    sun(r) { return img("sun", -r * 1.1, -r * 1.1, r * 2.2, r * 2.2); },
+    pot() { return img("pot-of-oil", -140, -22, 280, 112); },
+    // The front of the pot, drawn over the cutlet so it looks like it's in the oil.
+    potFront() {
+      const r = fit("pot-of-oil", -140, -22, 280, 112), cut = r.y + r.h * 0.3;
+      return `<defs><clipPath id="ot-cpf"><rect x="-200" y="${cut.toFixed(1)}" width="400" height="200"/></clipPath></defs>
+        <g clip-path="url(#ot-cpf)">${img("pot-of-oil", -140, -22, 280, 112)}</g>`;
+    },
+    board() { return img("chopping-board", -142, -58, 284, 120); },
+    knife() { return img("knife", -11, -178, 26, 202); },
+    pan() { return img("pan-with-tare", -130, -54, 328, 108); },
+    egg() { return `<g class="ot-egg">${img("egg-layer", -94, -36, 190, 70)}</g>`; },
+    eggBowl() { return img("egg-bowl", -44, -30, 88, 66); },
+    lid() {
+      const b = LID_BOX;
+      return img("lid", b[0], b[1], b[2], b[3]) +
+        `<g mask="url(#ot-m-lid)"><rect class="ot-lidfog" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="#ffffff" opacity="0"/></g>`;
+    },
+    riceBowl() { return img("rice-bowl", -120, -50, 240, 162); },
+    onionRing() { return img("onion", -6.5, -6.5, 13, 13); },
+    ginger() { return img("ginger", -12, -4, 24, 8); }
+  });
+
+  // Pale → golden while frying: an SVG colour filter on the cutlet image (works on every browser).
+  function setFry(t) {
+    const m = defsSvg.querySelector("#ot-fry-m"), k = 0.55 * (1 - clamp01(t));
+    if (m) m.setAttribute("values", `${1 - k} 0 0 0 ${(k * 0.97).toFixed(3)}  0 ${1 - k} 0 0 ${(k * 0.92).toFixed(3)}  0 0 ${1 - k} 0 ${(k * 0.8).toFixed(3)}  0 0 0 1 0`);
+  }
+
   // Shared defs, once.
   const defsSvg = document.createElementNS(NS, "svg");
   defsSvg.setAttribute("class", "ot-defs");
@@ -735,7 +833,9 @@ function startGame(stage, cardComplete) {
     draw(p.svg, ART.pot(), "translate(200 230)");
     const cut = draw(p.svg, ART.katsu(state.kind) + `<g transform="translate(0 -26)">${ART.chopsticks()}</g>`, "");
     cut.style.setProperty("--kc", katsuColour(0));
-    draw(p.svg, `<path d="M-110 4 L-96 80 Q-90 98 -70 98 H70 Q90 98 96 80 L110 4 Q0 30 -110 4 Z" fill="url(#ot-iron)" stroke="${INK}" stroke-width="5"/>`, "translate(200 226)");
+    draw(p.svg, ART.potFront(), "translate(200 230)");
+    cut.querySelector(".ot-katsu").setAttribute("filter", "url(#ot-fry)");
+    setFry(0);
 
     // y = where the cutlet is. 90 = held above the pot; 226 = in the oil.
     let y = 90, phase = "drop", fry = 0;
@@ -767,6 +867,7 @@ function startGame(stage, cardComplete) {
       } else if (phase === "frying") {
         fry = Math.min(1, fry + dt / 4);
         cut.style.setProperty("--kc", katsuColour(fry));
+        setFry(fry);
         if (fry >= 1) {
           phase = "golden";
           sfx(p.svg, "きつね色!", 300, 120, 30);
@@ -905,7 +1006,7 @@ function startGame(stage, cardComplete) {
     const kat = draw(p.svg, ART.katsu(state.kind) + ART.egg(), "translate(200 258) scale(.62)");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat);
-    const lid = draw(p.svg, ART.lid(), "translate(200 90) scale(.9)");
+    const lid = draw(p.svg, ART.lid(), "translate(200 112) scale(.9)");
     lid.classList.add("ot-move");
     const steamG = draw(p.svg, ART.steam(1.4), "translate(200 230)");
     setSteam(steamG, 0.5);
@@ -977,7 +1078,7 @@ function startGame(stage, cardComplete) {
       phase = "slide";
       setGesture(p, null);
       panG.setAttribute("transform", "translate(250 96) scale(.6) rotate(28)");
-      kat.setAttribute("transform", "translate(200 194) scale(.66)");
+      kat.setAttribute("transform", "translate(200 190) scale(.8)");
       sfx(p.svg, "するっ", 320, 150, 30);
       later(() => {
         phase = "top";
@@ -1007,20 +1108,11 @@ function startGame(stage, cardComplete) {
   function panel7() {
     const p = gamePanel({ h: 400, caption: "",
       label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas. Tap the bowl to take it." });
-    draw(p.svg, `<rect width="400" height="400" fill="#fbf4e6"/>`);
-    draw(p.svg, ART.sun(140), "translate(160 146)");
-    draw(p.svg, ART.chef(), "translate(166 136)");
-    const bowlG = draw(p.svg,
-      `<g transform="translate(0 0) scale(.86)">${ART.riceBowl()}</g>
-       <g transform="translate(0 -20) scale(.58)" style="--kc:${katsuColour(1)}"><g opacity=".9">${ART.egg()}</g>${ART.katsu(state.kind)}</g>
-       <g transform="translate(0 -22)">${[[-30, -6], [8, -12], [30, 2], [-6, 4]].map(([x, y], i) =>
-         `<g transform="translate(${x} ${y})">${i % 2 ? ART.ginger() : ART.onionRing()}</g>`).join("")}</g>
-       ${ART.hands()}
-       <g transform="translate(0 -40)">${ART.steam(1.2)}</g>`,
-      "translate(166 300)");
-    bowlG.classList.add("ot-move");
-    setSteam(bowlG, 0.9);
-    spreadPieces(bowlG);
+    // The whole handover is one rendered scene: chef, sun and the bowl for this order.
+    const scene = draw(p.svg, `<image href="${artUrl("chef-handover-" + state.kind)}" x="0" y="0" width="400" height="400"/>`);
+    scene.style.transition = "transform 1s cubic-bezier(.3,.7,.3,1)";
+    const steamG = draw(p.svg, ART.steam(0.8), "translate(112 292)");
+    setSteam(steamG, 0.9);
 
     const bubble = document.createElement("div");
     bubble.className = "ot-bubble";
@@ -1028,13 +1120,13 @@ function startGame(stage, cardComplete) {
     p.el.append(bubble);
     let taken = false;
 
-    later(() => setGesture(p, { type: "tap", at: { x: 166, y: 300 }, r: 90, label: "tap to take it", fn: take }), 900);
+    later(() => setGesture(p, { type: "tap", at: { x: 156, y: 326 }, r: 90, label: "tap to take it", fn: take }), 900);
 
     function take() {
       if (taken) return;
       taken = true;
       setGesture(p, null);
-      bowlG.setAttribute("transform", "translate(180 320) scale(1.22)");
+      scene.setAttribute("transform", "translate(156 326) scale(1.1) translate(-156 -326)");
       warmUp(0.2);
       p.el.style.setProperty("--pw", "1");
       const end = document.createElement("p");

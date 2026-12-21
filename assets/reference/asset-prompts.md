@@ -14,6 +14,8 @@ How to attach them in different tools:
 - **Midjourney:** use the guide as an image prompt and the style reference with `--sref`.
 - **Firefly:** use the guide as the *Composition* reference and the logo as the *Style* reference.
 
+See `guides-overview.png` for all the guides on one sheet.
+
 Send the results back as PNGs. I'll remove plain backgrounds, trim, resize and wire them into the game.
 
 ---
@@ -28,7 +30,7 @@ Send the results back as PNGs. I'll remove plain backgrounds, trim, resize and w
 
 ---
 
-## Must-have assets (13)
+## Must-have assets (14)
 
 | # | File name | Guide | Shape |
 |---|---|---|---|
@@ -45,6 +47,7 @@ Send the results back as PNGs. I'll remove plain backgrounds, trim, resize and w
 | 11 | `rice-bowl.png` | `rice-bowl.png` | about 3:2 |
 | 12 | `chef-handover-chicken.png` | `chef-handover.png` | square 1:1 |
 | 13 | `chef-handover-aubergine.png` | your result for 12 | square 1:1 |
+| 14 | `egg-bowl.png` | `egg-bowl.png` | about 3:2 |
 
 ### 1. bg-street.png: panel 1 background
 
@@ -84,6 +87,8 @@ Send the results back as PNGs. I'll remove plain backgrounds, trim, resize and w
 
 > A small round black iron oyakodon pan seen from slightly above, with a short wooden handle sticking out to the right. Inside: glossy brown sweet tare sauce with thin slices of soft white onion. Nothing else in the pan.
 
+*Notes: the handle **must** stick out to the right, as in the guide. The game's "hold to pour" ring sits just above it.*
+
 ### 9. egg-layer.png
 
 > A loose, flat layer of softly set beaten egg, as poured over katsudon, seen from above: glossy bright yellow with swirls and streaks of white, uneven wavy edges, a couple of small shiny highlights. Only the egg, no pan, no food underneath.
@@ -110,14 +115,29 @@ Do **not** generate this one from scratch. Use your result for 12 and ask the to
 
 ---
 
+### 14. egg-bowl.png
+
+> A small white ceramic bowl with a single indigo band, seen from the side at a slight angle from above, full of beaten raw egg (bright yellow with a little shine).
+
+*Notes: keep it a separate small object. It sits at the top right of the pan panel and tilts while pouring, so it can't be part of the pan or the background.*
+
+---
+
 ## Optional extras
 
 Generate these only if you have time. The SVG versions already work.
 
-- `egg-bowl.png`: "A small white bowl with an indigo band, seen from the side, full of beaten raw egg."
 - `sun.png`: "A red dry-brush ink circle like the logo's rising sun, on white."
 - `toppings.png`: "A few spring onion rings and thin strips of red pickled ginger, scattered, seen from above."
 - Sliced katsu: not needed as an image. The game slices the cutlet itself. `guides/sliced-katsu-chicken.png` is only there to show what the cut faces should look like.
+
+## What stays in code (don't draw these)
+
+- All the Japanese lettering: おつまみ on the curtain, 和 on the lantern, and the sound effects (ジュワ… sizzle, きつね色! golden, ザク crunch, ジュッ, ふわっ fluffy, コトッ clunk, ほかほか steaming hot, するっ slide). The game draws these on top of the art.
+- The order ticket with the recipient's name, the snow, the steam, the oil bubbles and the fog on the lid.
+- The red tap circles, the swipe cues and the "hold to pour" ring.
+- The pale (unfried) cutlet and the slicing: the game makes both from the golden cutlet image.
+- The speech bubble and the captions.
 
 ## Checklist before you send them
 

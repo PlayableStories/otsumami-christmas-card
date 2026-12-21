@@ -3,14 +3,13 @@
   This file and game.js are the only two files you need to touch.
 */
 window.CARD = {
-  // This card has no charity. The thank-you screen's button will point to the cafe.
-  // TODO: add the end link (directions, Instagram or website) and its button text.
+  // This card has no charity: the thank-you screen's button invites people to the cafe's Instagram.
   charity: {
     name: "Otsumami Japan",
-    url: "",
+    url: "https://www.instagram.com/otsumamijapan/",
     why: "Japanese comfort food, made with care in Southwark.",
-    button: "",
-    note: ""
+    button: "Like us on our Instagram",
+    note: "Opens Otsumami Japan's Instagram."
   },
 
   // Used when the link doesn't say who the card is to / from.

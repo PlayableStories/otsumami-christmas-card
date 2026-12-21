@@ -952,7 +952,7 @@ function startGame(stage, cardComplete) {
     draw(p.svg, ART.pan(), "translate(166 228)");
     const steamG = draw(p.svg, ART.steam(1.1), "translate(166 176)");
     setSteam(steamG, 0.35);
-    const kat = draw(p.svg, ART.katsu(state.kind), "translate(166 84) scale(.7)");
+    const kat = draw(p.svg, ART.katsu(state.kind), "translate(154 100) scale(.92)");
     kat.classList.add("ot-move");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat); showCuts(kat);
@@ -1056,13 +1056,22 @@ function startGame(stage, cardComplete) {
             style="animation-delay:${(i % 4) * 0.08}s"/>`;
         }
         draw(p.svg, `<g class="ot-puff">${puff}</g>`, "translate(196 222)");
-        [[-60, 0, 2], [0, -20, 2.4], [60, 0, 2], [-110, 20, 1.6], [110, 20, 1.6]].forEach(([x, y, sc]) => {
+        const burst = [[-60, 0, 2], [0, -20, 2.4], [60, 0, 2], [-110, 20, 1.6], [110, 20, 1.6]].map(([x, y, sc]) => {
           const g = draw(p.svg, ART.steam(sc), `translate(${200 + x} ${250 + y})`);
           setSteam(g, 0.95);
+          return g;
         });
         wisps.forEach(g => setSteam(g, 0.95));
+        // Once the cloud has gone, the steam settles back to a normal gentle rise.
+        later(() => {
+          burst.forEach(g => { g.style.transition = "opacity 1.2s ease"; g.style.opacity = "0"; });
+          wisps.forEach((g, i) => {
+            g.style.transition = "opacity 1.2s ease";
+            if (i < 3) setSteam(g, 0.45); else g.style.opacity = "0";
+          });
+        }, 1700);
         sfx(p.svg, "ほかほか", 200, 120, 36);
-        done(p, panel6, 0.22, 1900);
+        done(p, panel6, 0.22, 3000);
       }
     };
   }

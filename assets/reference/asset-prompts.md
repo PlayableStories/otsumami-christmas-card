@@ -145,3 +145,22 @@ Generate these only if you have time. The SVG versions already work.
 - [ ] Line weight and colours match across all the images. If one looks off, regenerate that one with the same prompt.
 - [ ] No text in the images.
 - [ ] Each file is PNG or high-quality JPG, at least 1200 px on the long side.
+
+---
+
+## Re-render: lid (v2)
+
+The first lid was drawn from slightly below, so you see its underside, and its rim is flatter than the pan's. This version must match `pan-with-tare.png` exactly.
+
+**Attach three images:** `style-reference.jpg`, `guides/lid-v2.png` (the lid alone) and `guides/lid-on-pan.png` (how it must sit on the pan). If your tool takes a fourth, add your generated `pan-with-tare.png` too, so it matches the pan's angle and line weight.
+
+**Prompt (after the shared style block):**
+
+> A round domed stainless-steel pan lid with a small dark wooden knob on top, seen from **above at the same angle as the attached pan** (about 35° down), so we see the **top of the dome** and the knob from above, never the inside of the lid. The lid's bottom rim is an oval that exactly matches the pan's rim: about **2.2 times as wide as it is tall**. The front edge of the rim curves downward like the bottom of an oval. The dome is fairly low and rounded, like an oyakodon lid. Cool silver-grey steel getting slightly darker towards the bottom, with one strong white reflection streak on the upper left. Follow `lid-v2.png` for the shape and `lid-on-pan.png` for how it sits on the pan. Isolated object centred on a plain pure white background (#ffffff), no shadow on the background, nothing else in the frame. No text.
+
+**Check before sending:**
+
+- Lay it over the pan (or compare with `lid-on-pan.png`). The rim's left and right ends should line up with the pan's rim, not stick out past it or fall short.
+- You should see the outside of the dome and the knob from above. If you can see into the lid, regenerate.
+
+Send back `lid.png`. Transparent or white background are both fine.

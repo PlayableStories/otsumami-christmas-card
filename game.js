@@ -1094,13 +1094,21 @@ function startGame(stage, cardComplete) {
 
     // The first tap removes the circle and starts a 3-second window.
     // Every tap in that window adds a topping where you tapped, up to 10.
+    // If a topping lands with less than 0.5 s left, the window is topped back up to 0.5 s.
+    let endAt = 0, endT = null;
+    function setDeadline(ms) {
+      if (endT) cancel(endT);
+      endAt = performance.now() + ms;
+      endT = later(finishToppings, ms);
+    }
     function topping(q) {
       if (phase === "top") {
         phase = "topping";
         setGesture(p, { type: "free", fn: topping });
-        later(finishToppings, 3000);
+        setDeadline(3000);
       }
       if (phase !== "topping" || taps >= 10) return;
+      if (endAt - performance.now() < 500) setDeadline(500);
       taps++;
       const x = Math.max(-70, Math.min(70, (q ? q.x : 200) - 200));
       const y = Math.max(-26, Math.min(10, (q ? q.y : 190) - 196));

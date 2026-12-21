@@ -5,14 +5,17 @@
   Seven panels appear one after another down a vertical strip:
 
     1  Cold street, the order    tap Chicken or Aubergine
-    2  Into the oil              hold to lower the cutlet, tap to lift it out when golden
-    3  Chop                      swipe (or tap) to cut it into strips
-    4  The pan                   drag the katsu in, then hold to drizzle the egg
-    5  Lid on, wait              put the lid on, then just wait: the message appears in the steam
-    6  Onto the rice             tip the pan onto the rice, tap to add toppings
-    7  The handover              tap the bowl to take it
+    2  Into the oil              DROP: swipe down to lower the cutlet · wait · TAP the cutlet to lift it
+    3  Chop                      TAP the circle on each cut line (4 cuts → 5 slices)
+    4  The pan                   DROP: swipe down to put the katsu in · HOLD the egg bowl to pour
+    5  Lid on, wait              DROP: swipe down to put the lid on · then just wait for the message
+    6  Onto the rice             DROP: swipe down to slide it onto the rice · TAP the bowl 3× for toppings
+    7  The handover              TAP the bowl to take it
 
-  Nothing can fail. Every step finishes on its own a few seconds after the player starts it.
+  Three gestures, each with its own cue (see setGesture):
+    DROP = swipe down anywhere on the panel · TAP = the red circle · HOLD = the red ring, which fills.
+
+  Nothing can fail: there is no wrong answer, and the envelope's "Skip to the end" is always there.
   "Warmth" (cold blue → amber, more steam) is the only progress you see.
 
   ART: every drawing comes from one function in the ART object below. Each returns SVG
@@ -106,15 +109,39 @@ function startGame(stage, cardComplete) {
     .ot-choice:focus-visible { outline:3px solid var(--sun-red); outline-offset:2px; }
     .ot-choice[aria-pressed=true] { background:var(--sun-red); color:#fff; }
     .ot-choice:disabled { cursor:default; }
-    .ot-hint { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-50%);
-      display:flex; flex-direction:column; align-items:center; gap:2px; transition: opacity .4s ease; }
-    .ot-hint i { width:34px; height:34px; border-radius:50%; border:3px solid var(--sun-red); background: rgba(250,246,238,.55);
-      animation: ot-pulse 1.4s ease-in-out infinite; }
-    .ot-hint b { font: 700 13px/1 Nunito, system-ui, sans-serif; background:var(--ink); color:#fff; padding:3px 7px; border-radius:99px;
-      opacity:.0; transition: opacity .4s ease; }
-    .ot-hint.ot-strong b { opacity:1; }
-    .ot-hint.ot-strong i { border-width:4px; }
-    .ot-hint.ot-gone { opacity:0; }
+    .ot-g { position:absolute; z-index:4; pointer-events:none; transition: opacity .35s ease; }
+    .ot-g.ot-gone { opacity:0; }
+    .ot-g b { font: 700 13px/1 Nunito, system-ui, sans-serif; background:var(--ink); color:#fff; padding:5px 9px;
+      border-radius:99px; white-space:nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+    /* tap: a pulsing ring on the exact spot */
+    .ot-tap, .ot-hold { transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .ot-tap b, .ot-hold b { position:absolute; top:calc(100% + 4px); }
+    .ot-tap i, .ot-hold i { display:block; width:50px; height:50px; border-radius:50%; border:4px solid var(--sun-red);
+      background: rgba(255,255,255,.35); box-shadow: 0 0 0 3px rgba(255,255,255,.8), 0 0 14px rgba(211,47,39,.45);
+      animation: ot-pulse 1.3s ease-in-out infinite; box-sizing:border-box; }
+    /* hold: the ring fills with red as you hold, and turns solid while pressed */
+    .ot-hold i { width:62px; height:62px; animation-duration:1.8s;
+      background: radial-gradient(circle, rgba(255,255,255,.55) 0 46%, transparent 47%),
+                  conic-gradient(var(--sun-red) calc(var(--pg,0) * 360deg), rgba(255,255,255,.4) 0); }
+    .ot-hold.ot-holding i { animation:none; transform:scale(1.12);
+      background: radial-gradient(circle, rgba(211,47,39,.42) 0 46%, transparent 47%),
+                  conic-gradient(var(--sun-red) calc(var(--pg,0) * 360deg), rgba(211,47,39,.3) 0); }
+    .ot-hold.ot-holding b { background: var(--sun-red); }
+    /* swipe: a red dot sliding down a track, ending in an arrow */
+    .ot-swipe { left:50%; top:16%; height:56%; width:80px; transform:translateX(-50%); }
+    .ot-swipe .ot-track { position:absolute; left:50%; top:6px; bottom:44px; width:6px; margin-left:-3px; border-radius:3px;
+      background: linear-gradient(rgba(211,47,39,0), rgba(211,47,39,.65)); }
+    .ot-swipe i { position:absolute; left:50%; top:0; width:34px; height:34px; margin-left:-17px; border-radius:50%;
+      background: var(--sun-red); border:3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); box-sizing:border-box;
+      animation: ot-swipe 1.6s cubic-bezier(.5,0,.6,1) infinite; }
+    .ot-swipe em { position:absolute; left:50%; bottom:30px; width:22px; height:22px; margin-left:-11px;
+      border-right:6px solid var(--sun-red); border-bottom:6px solid var(--sun-red); transform:rotate(45deg); box-sizing:border-box; }
+    .ot-swipe b { position:absolute; left:50%; bottom:0; transform:translateX(-50%); }
+    @keyframes ot-swipe { 0% { top:0; opacity:0; } 15% { opacity:1; } 75% { top:calc(100% - 84px); opacity:1; } 100% { top:calc(100% - 84px); opacity:0; } }
+    .ot-nudge { animation: ot-nudge .45s ease; }
+    .ot-tap.ot-nudge, .ot-hold.ot-nudge { animation: ot-nudge-c .45s ease; }
+    @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
+    @keyframes ot-nudge-c { 0%,100% { transform:translate(-50%,-50%) } 25% { transform:translate(calc(-50% - 8px),-50%) } 75% { transform:translate(calc(-50% + 8px),-50%) } }
     @keyframes ot-pulse { 0%,100% { transform:scale(.85); opacity:.75 } 50% { transform:scale(1.15); opacity:1 } }
     .ot-fog { position:absolute; z-index:2; pointer-events:none; left:17%; width:66%; top:50.5%;
       display:block; text-align:center; text-wrap:balance;
@@ -142,7 +169,8 @@ function startGame(stage, cardComplete) {
     .ot-end { text-align:center; padding:6px 0 0; font: 15px/1.3 'Yuji Syuku', Caveat, Georgia, serif; opacity:.8; }
     @media (prefers-reduced-motion: reduce) {
       .ot-panel { transition: opacity .2s ease; transform:none; }
-      .ot-hint i, .ot-wisp, .ot-bub, .ot-snow { animation:none; }
+      .ot-tap i, .ot-hold i, .ot-wisp, .ot-bub, .ot-snow { animation:none; }
+      .ot-swipe i { animation:none; top:calc(100% - 84px); }
       .ot-wisp { opacity: var(--so, .5); }
       .ot-move { transition:none; }
     }
@@ -536,20 +564,68 @@ function startGame(stage, cardComplete) {
     return { x: (e.clientX - r.left) / r.width * 400, y: (e.clientY - r.top) / r.height * h };
   }
 
-  // A pulsing "do this here" hint. It gets a label if nothing happens for 6 seconds.
-  function hint(panel, xPct, yPct, label) {
-    const d = document.createElement("div");
-    d.className = "ot-hint";
-    d.style.left = xPct + "%";
-    d.style.top = yPct + "%";
-    d.innerHTML = "<i></i><b></b>";
-    d.querySelector("b").textContent = label;
-    panel.el.append(d);
-    const t = later(() => d.classList.add("ot-strong"), 6000);
-    return {
-      gone() { cancel(t); d.classList.add("ot-gone"); later(() => d.remove(), 500); },
-      move(x, y) { d.style.left = x + "%"; d.style.top = y + "%"; }
+  /* ---------- gestures ----------
+     Three gestures, each with its own cue:
+       drop  — swipe down anywhere on the panel   (cue: a red dot sliding down, "swipe down")
+       tap   — tap the red circle                 (cue: pulsing red ring at the spot, "tap")
+       hold  — press and hold the red circle      (cue: red ring that fills up while held, "hold")
+     A panel sets one gesture at a time with setGesture(p, {...}) and clears it with setGesture(p, null).
+  */
+  function setGesture(p, g) {
+    if (p.cue) { const old = p.cue; old.classList.add("ot-gone"); later(() => old.remove(), 400); p.cue = null; }
+    p.g = g;
+    if (!g) { p.el.classList.remove("ot-live"); return; }
+    p.el.classList.add("ot-live");
+    const cue = document.createElement("div");
+    cue.className = "ot-g ot-" + g.type;
+    if (g.type === "swipe") {
+      cue.innerHTML = "<span class='ot-track'></span><i></i><em></em><b></b>";
+    } else {
+      cue.innerHTML = "<i></i><b></b>";
+      cue.style.left = (g.at.x / 400 * 100) + "%";
+      cue.style.top = (g.at.y / p.h * 100) + "%";
+    }
+    cue.querySelector("b").textContent = g.label;
+    p.el.append(cue);
+    p.cue = cue;
+  }
+  function cueLabel(p, text) { if (p.cue) p.cue.querySelector("b").textContent = text; }
+  // A small shake on the cue when a gesture didn't count, so the player looks at it.
+  function nudge(p) {
+    if (!p.cue) return;
+    p.cue.classList.remove("ot-nudge"); void p.cue.offsetWidth; p.cue.classList.add("ot-nudge");
+  }
+
+  function wireGestures(p) {
+    let start = null;
+    const near = (q, g) => Math.hypot(q.x - g.at.x, q.y - g.at.y) <= (g.r || 48);
+    p.svg.addEventListener("pointerdown", e => {
+      const g = p.g;
+      if (!g) return;
+      const q = pt(p.svg, e, p.h);
+      start = { x: e.clientX, y: e.clientY };
+      try { p.svg.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
+      if (g.type === "tap") {
+        start = null;
+        if (near(q, g)) g.fn(); else nudge(p);
+      } else if (g.type === "hold") {
+        if (near(q, g)) { g.holding = true; p.cue.classList.add("ot-holding"); if (g.onHold) g.onHold(true); }
+        else nudge(p);
+      }
+    });
+    const release = e => {
+      const g = p.g;
+      if (g && g.type === "hold" && g.holding) {
+        g.holding = false; p.cue && p.cue.classList.remove("ot-holding"); if (g.onHold) g.onHold(false);
+      }
+      if (g && g.type === "swipe" && start && e && e.type === "pointerup") {
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (dy > 30 && dy > Math.abs(dx)) g.fn(); else nudge(p);
+      }
+      start = null;
     };
+    p.svg.addEventListener("pointerup", release);
+    p.svg.addEventListener("pointercancel", release);
   }
 
   function sfx(svg, text, x, y, size) {
@@ -575,6 +651,7 @@ function startGame(stage, cardComplete) {
 
   // Finish a panel and move on.
   function done(panel, next, warmthGain, delay) {
+    if (panel.g !== undefined) setGesture(panel, null);
     panel.el.classList.remove("ot-live");
     tickFn = null;
     warmUp(warmthGain);
@@ -583,9 +660,18 @@ function startGame(stage, cardComplete) {
   }
 
   const katsuColour = t => mixHex("#efe0b8", "#d9973a", clamp01(t));
+  const spreadPieces = g => g.querySelectorAll(".ot-piece").forEach(pc => pc.setAttribute("transform", `translate(${(+pc.dataset.i) * 7} 0)`));
+  const showCuts = g => g.querySelectorAll(".ot-xsec").forEach(r => r.setAttribute("opacity", "1"));
+
+  // A panel that takes gestures.
+  function gamePanel(opts) {
+    const p = makePanel(opts);
+    wireGestures(p);
+    return p;
+  }
 
   /* =====================================================================
-     PANEL 1 — Cold street, the order
+     PANEL 1 — Cold street, the order (two buttons)
      ===================================================================== */
   function panel1() {
     const p = makePanel({ h: 300, caption: "A cold evening. The usual order comes in.",
@@ -608,40 +694,34 @@ function startGame(stage, cardComplete) {
         state.kind = k;
         b.setAttribute("aria-pressed", "true");
         btns.forEach(x => { x.disabled = true; });
-        h.gone();
         done(p, panel2, 0.08, 600);
       });
       row.append(b);
       return b;
     });
     p.el.append(row);
-    const h = hint(p, 50, 92, "choose one");
   }
 
   /* =====================================================================
-     PANEL 2 — Into the oil: hold to lower, wait for golden, tap to lift
+     PANEL 2 — Into the oil
+     drop: swipe down to lower the cutlet · wait until golden · tap: lift it out
      ===================================================================== */
   function panel2() {
-    const p = makePanel({ h: 320, caption: "Slowly. Never rush the oil.",
-      label: "A pot of hot oil. Hold to lower the breaded cutlet in, then lift it out when golden." });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 320, caption: "Slowly. Never rush the oil.",
+      label: "A pot of hot oil. Swipe down to lower the breaded cutlet in, then tap it to lift it out when golden." });
     draw(p.svg, ART.backdrop(320));
     const bubbles = draw(p.svg, "", "translate(200 236)");
     draw(p.svg, ART.pot(), "translate(200 230)");
-    const potFront = draw(p.svg, `<path d="M-110 4 L-96 80 Q-90 98 -70 98 H70 Q90 98 96 80 L110 4 Q0 30 -110 4 Z" fill="#2a2a30" stroke="${INK}" stroke-width="5"/>`, "translate(200 226)");
     const cut = draw(p.svg, ART.katsu(state.kind) + `<g transform="translate(0 -26)">${ART.chopsticks()}</g>`, "");
     cut.style.setProperty("--kc", katsuColour(0));
-    potFront.parentNode.append(potFront); // pot front in front of the cutlet
+    draw(p.svg, `<path d="M-110 4 L-96 80 Q-90 98 -70 98 H70 Q90 98 96 80 L110 4 Q0 30 -110 4 Z" fill="url(#ot-iron)" stroke="${INK}" stroke-width="5"/>`, "translate(200 226)");
 
-    // y = where the cutlet is. 90 = held above; 226 = in the oil.
-    let y = 90, holding = false, inOil = false, fry = 0, lifted = false, touched = false, liftAt = 0, autoT = 0;
+    // y = where the cutlet is. 90 = held above the pot; 226 = in the oil.
+    let y = 90, phase = "drop", fry = 0;
     const place = () => cut.setAttribute("transform", `translate(200 ${y.toFixed(1)}) scale(.82)`);
     place();
-    const h = hint(p, 50, 30, "hold");
 
-    let bubblesOn = false;
     function startBubbles() {
-      if (bubblesOn) return; bubblesOn = true;
       let m = "";
       for (let i = 0; i < 14; i++) {
         const x = -84 + (i * 13) % 170, d = (0.7 + (i % 4) * 0.2).toFixed(2), dl = (-(i * 0.31) % 1).toFixed(2);
@@ -652,58 +732,46 @@ function startGame(stage, cardComplete) {
       sfx(p.svg, "ジュワ…", 300, 120, 36);
     }
 
+    setGesture(p, { type: "swipe", label: "swipe down", fn: () => {
+      if (phase !== "drop") return;
+      phase = "lowering";
+      setGesture(p, null);
+    } });
+
+    tickFn = dt => {
+      if (phase === "lowering") {
+        y = Math.min(226, y + dt * 150);
+        place();
+        if (y >= 226) { phase = "frying"; startBubbles(); }
+      } else if (phase === "frying") {
+        fry = Math.min(1, fry + dt / 4);
+        cut.style.setProperty("--kc", katsuColour(fry));
+        if (fry >= 1) {
+          phase = "golden";
+          sfx(p.svg, "きつね色!", 300, 120, 30);
+          setGesture(p, { type: "tap", at: { x: 200, y: 214 }, r: 70, label: "tap to lift", fn: lift });
+        }
+      }
+    };
+
     function lift() {
-      if (lifted) return;
-      lifted = true;
-      h.gone();
-      if (p.h2) p.h2.gone();
+      if (phase !== "golden") return;
+      phase = "lifted";
+      setGesture(p, null);
       bubbles.innerHTML = "";
       cut.classList.add("ot-move");
       y = 80; place();
       later(() => done(p, panel3, 0.12), 900);
     }
-
-    p.svg.addEventListener("pointerdown", e => {
-      if (lifted) return;
-      touched = true;
-      if (fry >= 1) { lift(); return; }
-      holding = true;
-      p.svg.setPointerCapture(e.pointerId);
-    });
-    const stop = () => { holding = false; };
-    p.svg.addEventListener("pointerup", stop);
-    p.svg.addEventListener("pointercancel", stop);
-
-    tickFn = dt => {
-      if (lifted) return;
-      if (touched) autoT += dt;
-      if (!inOil) {
-        // Lower while held; after 7s of trying, it lowers itself.
-        if (holding || autoT > 7) y = Math.min(226, y + dt * 60);
-        place();
-        if (y >= 226) { inOil = true; startBubbles(); h.gone(); }
-      } else if (fry < 1) {
-        fry = Math.min(1, fry + dt / 4);
-        cut.style.setProperty("--kc", katsuColour(fry));
-        if (fry >= 1) {
-          sfx(p.svg, "きつね色!", 200, 110, 30);
-          liftAt = 0;
-          p.h2 = hint(p, 50, 62, "tap to lift");
-        }
-      } else {
-        liftAt += dt;
-        if (liftAt > 4) lift(); // lifts itself if the player waits
-      }
-    };
   }
 
   /* =====================================================================
-     PANEL 3 — Chop: swipe or tap to cut it into 5 strips
+     PANEL 3 — Chop
+     tap: the red circle sits on the next cut line; four taps make five slices
      ===================================================================== */
   function panel3() {
-    const p = makePanel({ h: 280, caption: "Five even slices.",
-      label: "The golden cutlet on a wooden board. Swipe or tap to slice it." });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 280, caption: "Five even slices.",
+      label: "The golden cutlet on a wooden board. Tap each marked spot to slice it." });
     draw(p.svg, ART.backdrop(280));
     draw(p.svg, ART.board(), "translate(200 160)");
     const cut = draw(p.svg, ART.katsu(state.kind), "translate(200 160) scale(1.05)");
@@ -711,143 +779,93 @@ function startGame(stage, cardComplete) {
     const knife = draw(p.svg, ART.knife(), "translate(330 150)");
     knife.classList.add("ot-move");
     const edgesX = [-49, -16, 17, 50];
-    let cuts = 0, down = null, idle = 0, started = false;
-    const h = hint(p, 38, 56, "swipe down");
+    const cutX = i => 200 + edgesX[i] * 1.05;
+    let cuts = 0;
+
+    function aim() {
+      // The knife hovers over the next cut, and the circle marks the spot just below it.
+      knife.setAttribute("transform", `translate(${cutX(cuts)} 96)`);
+      setGesture(p, { type: "tap", at: { x: cutX(cuts), y: 172 }, r: 30, label: cuts ? "tap" : "tap to slice", fn: doCut });
+    }
 
     function doCut() {
       if (cuts >= 4) return;
       const ex = edgesX[cuts];
-      knife.setAttribute("transform", `translate(${200 + ex * 1.05} 165)`);
+      knife.setAttribute("transform", `translate(${cutX(cuts)} 168)`);
       cuts++;
-      // Pull the pieces to the right of this cut a little further apart, and show the inside.
       cut.querySelectorAll(".ot-piece").forEach(pc => {
         const i = +pc.dataset.i;
-        const gap = Math.min(i, cuts) * 7;
-        pc.setAttribute("transform", `translate(${gap} 0)`);
+        pc.setAttribute("transform", `translate(${Math.min(i, cuts) * 7} 0)`);
       });
       cut.querySelectorAll(".ot-xsec").forEach(r => {
-        const x = +r.getAttribute("x");
-        if (edgesX.slice(0, cuts).some(ex2 => Math.abs(x - ex2) <= 4)) r.setAttribute("opacity", "1");
+        const x = +(r.querySelector("rect") || r).getAttribute("x");
+        if (edgesX.slice(0, cuts).some(e2 => Math.abs(x - e2) <= 8)) r.setAttribute("opacity", "1");
       });
-      cut.querySelectorAll(".ot-katsu-line").forEach(l => l.setAttribute("opacity", "0"));
       sfx(p.svg, "ザク", 200 + ex + 30, 90, 34);
-      idle = 0;
+      setGesture(p, null);
       if (cuts >= 4) {
         later(() => { knife.setAttribute("transform", "translate(360 120)"); }, 450);
-        h.gone();
         done(p, panel4, 0.12, 1100);
+      } else {
+        later(aim, 380);
       }
     }
-
-    p.svg.addEventListener("pointerdown", e => {
-      started = true;
-      h.gone();
-      down = pt(p.svg, e, p.h);
-      p.svg.setPointerCapture(e.pointerId);
-    });
-    p.svg.addEventListener("pointerup", e => {
-      if (!down) return;
-      const u = pt(p.svg, e, p.h);
-      down = null;
-      void u;
-      doCut(); // a swipe or a tap both make one cut
-    });
-    p.svg.addEventListener("pointercancel", () => { down = null; });
-    tickFn = dt => {
-      if (!started || cuts >= 4) return;
-      idle += dt;
-      if (idle > 3.5) doCut(); // finishes itself, one slice at a time
-    };
+    aim();
   }
 
   /* =====================================================================
-     PANEL 4 — The pan: drag the katsu in, then hold to drizzle the egg
+     PANEL 4 — The pan
+     drop: swipe down to put the katsu in · hold: press the egg bowl to pour
      ===================================================================== */
   function panel4() {
-    const p = makePanel({ h: 330, caption: "Into the tare, with onion. Then the egg, slowly.",
-      label: "A small pan of sweet tare sauce and onion. Drag the katsu in, then hold to drizzle beaten egg over it." });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 330, caption: "Into the tare, with onion. Then the egg, slowly.",
+      label: "A small pan of sweet tare sauce and onion. Swipe down to put the katsu in, then press and hold the egg bowl to pour." });
     draw(p.svg, ART.backdrop(330));
-    const panG = draw(p.svg, ART.pan(), "translate(180 220)");
-    const steamG = draw(p.svg, ART.steam(1.1), "translate(180 170)");
+    draw(p.svg, ART.pan(), "translate(166 228)");
+    const steamG = draw(p.svg, ART.steam(1.1), "translate(166 176)");
     setSteam(steamG, 0.35);
-    const inPan = draw(p.svg, "", "translate(180 222)");
-    const kat = draw(p.svg, ART.katsu(state.kind), "translate(200 82) scale(.7)");
+    const kat = draw(p.svg, ART.katsu(state.kind), "translate(166 84) scale(.7)");
+    kat.classList.add("ot-move");
     kat.style.setProperty("--kc", katsuColour(1));
-    kat.querySelectorAll(".ot-piece").forEach(pc => pc.setAttribute("transform", `translate(${(+pc.dataset.i) * 7} 0)`));
-    kat.querySelectorAll(".ot-xsec").forEach(r => r.setAttribute("opacity", "1"));
-    kat.querySelectorAll(".ot-katsu-line").forEach(l => l.setAttribute("opacity", "0"));
-    void panG;
+    spreadPieces(kat); showCuts(kat);
 
-    let stage4 = "drag", dragging = false, off = { x: 0, y: 0 }, kpos = { x: 200, y: 82 };
-    let egg = 0, holding = false, idle = 0, started = false, eggG = null, bowl = null, stream = null;
-    const h = hint(p, 50, 25, "drag into the pan");
+    let phase = "drop", egg = 0, holding = false, eggG = null, bowl = null, stream = null;
+
+    setGesture(p, { type: "swipe", label: "swipe down", fn: katsuIn });
 
     function katsuIn() {
-      stage4 = "egg";
-      h.gone();
-      kat.classList.add("ot-move");
-      kat.setAttribute("transform", "translate(184 218) scale(.62)");
+      if (phase !== "drop") return;
+      phase = "sliding";
+      setGesture(p, null);
+      kat.setAttribute("transform", "translate(170 224) scale(.62)");
+      sfx(p.svg, "ジュッ", 300, 170, 30);
       later(() => {
-        inPan.innerHTML = "";
-        eggG = draw(p.svg, ART.egg(), "translate(180 216) scale(0.01)");
-        bowl = draw(p.svg, ART.eggBowl(), "translate(330 70) rotate(0)");
-        stream = draw(p.svg, `<path d="M0 0 Q-18 60 -40 110" stroke="#f2c94c" stroke-width="7" fill="none" stroke-linecap="round"/>`, "translate(300 80)");
+        eggG = draw(p.svg, ART.egg(), "translate(166 222) scale(0.01)");
+        // The bowl sits top-right, away from the pan, so a finger on it doesn't hide the pour.
+        stream = draw(p.svg, `<path d="M314 84 Q292 150 214 210" stroke="#f6c33c" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M314 84 Q292 150 214 210" stroke="#fff4c8" stroke-width="2.5" fill="none" stroke-linecap="round"/>`);
         stream.style.opacity = "0";
-        p.h2 = hint(p, 80, 22, "hold to pour");
-        idle = 0;
+        bowl = draw(p.svg, ART.eggBowl(), "translate(340 70) rotate(-10)");
+        phase = "egg";
+        setGesture(p, { type: "hold", at: { x: 340, y: 68 }, r: 52, label: "hold to pour",
+          onHold: on => { holding = on; cueLabel(p, on ? "pouring…" : (egg > 0 ? "keep holding" : "hold to pour")); } });
       }, 950);
     }
 
-    p.svg.addEventListener("pointerdown", e => {
-      started = true;
-      p.svg.setPointerCapture(e.pointerId);
-      const q = pt(p.svg, e, p.h);
-      if (stage4 === "drag") {
-        dragging = true;
-        off = { x: q.x - kpos.x, y: q.y - kpos.y };
-      } else if (stage4 === "egg") {
-        holding = true;
-        if (p.h2) p.h2.gone();
-      }
-    });
-    p.svg.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      const q = pt(p.svg, e, p.h);
-      kpos = { x: q.x - off.x, y: Math.max(40, Math.min(300, q.y - off.y)) };
-      kat.setAttribute("transform", `translate(${kpos.x} ${kpos.y}) scale(.7)`);
-      if (kpos.y > 170) { dragging = false; katsuIn(); }
-    });
-    const up = () => {
-      if (dragging) {
-        dragging = false;
-        // A tap (or a short drag) also slides it in.
-        katsuIn();
-      }
-      holding = false;
-    };
-    p.svg.addEventListener("pointerup", up);
-    p.svg.addEventListener("pointercancel", up);
-
     tickFn = dt => {
-      if (stage4 === "drag") {
-        if (started) { idle += dt; if (idle > 5) katsuIn(); }
-        return;
-      }
-      if (stage4 !== "egg" || !eggG) return;
-      idle += dt;
-      const pouring = holding || idle > 6; // pours itself if the player waits
-      if (pouring) egg = Math.min(1, egg + dt / 3);
-      bowl.setAttribute("transform", `translate(330 70) rotate(${pouring ? -55 : -10})`);
-      stream.style.opacity = pouring ? "1" : "0";
-      eggG.setAttribute("transform", `translate(180 216) scale(${Math.max(0.01, egg).toFixed(3)})`);
+      if (phase !== "egg") return;
+      if (holding) egg = Math.min(1, egg + dt / 3);
+      bowl.setAttribute("transform", `translate(340 70) rotate(${holding ? -58 : -10})`);
+      stream.style.opacity = holding ? "1" : "0";
+      eggG.setAttribute("transform", `translate(166 222) scale(${Math.max(0.01, egg).toFixed(3)})`);
+      if (p.cue) p.cue.style.setProperty("--pg", egg.toFixed(3));
       setSteam(steamG, 0.35 + egg * 0.3);
       if (egg >= 1) {
-        stage4 = "done";
+        phase = "done";
         stream.style.opacity = "0";
         bowl.classList.add("ot-fade");
         bowl.style.opacity = "0";
-        sfx(p.svg, "ふわっ", 290, 160, 32);
+        sfx(p.svg, "ふわっ", 290, 170, 32);
         done(p, panel5, 0.14, 1000);
       }
     };
@@ -855,17 +873,17 @@ function startGame(stage, cardComplete) {
 
   /* =====================================================================
      PANEL 5 — Lid on, then wait. The message appears in the steam.
+     drop: swipe down to put the lid on · then just wait
      ===================================================================== */
   function panel5() {
-    const p = makePanel({ h: 330, caption: "Lid on. Now, we wait.",
-      label: "A lid on the pan. Steam fogs the lid and a message appears: " + lidMessage });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 330, caption: "Lid on. Now, we wait.",
+      label: "Swipe down to put the lid on the pan. Steam fogs the lid and a message appears: " + lidMessage });
     draw(p.svg, ART.backdrop(330));
     draw(p.svg, `<g transform="translate(200 150)">${ART.sun(118)}</g>`).style.opacity = ".9";
     draw(p.svg, ART.pan(), "translate(200 262)");
-    const kat = draw(p.svg, ART.katsu(state.kind) + `<g transform="scale(1)">${ART.egg()}</g>`, "translate(200 258) scale(.62)");
+    const kat = draw(p.svg, ART.katsu(state.kind) + ART.egg(), "translate(200 258) scale(.62)");
     kat.style.setProperty("--kc", katsuColour(1));
-    kat.querySelectorAll(".ot-piece").forEach(pc => pc.setAttribute("transform", `translate(${(+pc.dataset.i) * 7} 0)`));
+    spreadPieces(kat);
     const lid = draw(p.svg, ART.lid(), "translate(200 90) scale(.9)");
     lid.classList.add("ot-move");
     const steamG = draw(p.svg, ART.steam(1.4), "translate(200 230)");
@@ -880,117 +898,95 @@ function startGame(stage, cardComplete) {
       fogDiv.append(s);
     });
     p.el.append(fogDiv);
-    let phase = "lid", t = 0, idle = 0, started = false;
-    const h = hint(p, 50, 26, "put the lid on");
+    const spans = [...fogDiv.children];
     const fog = lid.querySelector(".ot-lidfog");
+    let phase = "drop", t = 0;
 
-    function lidOn() {
-      if (phase !== "lid") return;
+    setGesture(p, { type: "swipe", label: "swipe down", fn: () => {
+      if (phase !== "drop") return;
       phase = "wait"; t = 0;
-      h.gone();
+      setGesture(p, null);
       lid.setAttribute("transform", "translate(200 252) scale(1.14)");
       sfx(p.svg, "コトッ", 320, 200, 28);
-      p.el.classList.remove("ot-live");
-    }
+    } });
 
-    p.svg.addEventListener("pointerdown", () => { started = true; lidOn(); });
-
-    const spans = [...fogDiv.children];
     tickFn = dt => {
-      if (phase === "lid") {
-        if (started) { idle += dt; if (idle > 3) lidOn(); }
-        return;
-      }
-      if (phase === "wait") {
-        t += dt;
-        // Fog builds over the lid, then the words appear one by one (about 7 seconds).
-        if (fog) fog.setAttribute("opacity", Math.min(0.55, t / 2).toFixed(2));
-        setSteam(steamG, Math.min(0.9, 0.5 + t / 8));
-        const showUpTo = Math.floor(((t - 1.2) / 6.5) * spans.length);
-        spans.forEach((s, i) => { if (i <= showUpTo) s.classList.add("ot-on"); });
-        if (t > 10.5) {
-          phase = "lift";
-          lid.setAttribute("transform", "translate(200 40) scale(.9)");
-          lid.style.transition = "transform 1.1s ease, opacity 1.1s ease";
-          lid.style.opacity = "0";
-          fogDiv.style.transition = "opacity 1s ease";
-          fogDiv.style.opacity = "0";
-          sfx(p.svg, "ほかほか", 200, 170, 36);
-          done(p, panel6, 0.22, 1400);
-        }
+      if (phase !== "wait") return;
+      t += dt;
+      // Fog builds over the lid, then the words appear one by one (about 7 seconds).
+      if (fog) fog.setAttribute("opacity", Math.min(0.55, t / 2).toFixed(2));
+      setSteam(steamG, Math.min(0.9, 0.5 + t / 8));
+      const showUpTo = Math.floor(((t - 1.2) / 6.5) * spans.length);
+      spans.forEach((s, i) => { if (i <= showUpTo) s.classList.add("ot-on"); });
+      if (t > 10.5) {
+        phase = "lift";
+        lid.setAttribute("transform", "translate(200 40) scale(.9)");
+        lid.style.transition = "transform 1.1s ease, opacity 1.1s ease";
+        lid.style.opacity = "0";
+        fogDiv.style.transition = "opacity 1s ease";
+        fogDiv.style.opacity = "0";
+        sfx(p.svg, "ほかほか", 200, 170, 36);
+        done(p, panel6, 0.22, 1400);
       }
     };
   }
 
   /* =====================================================================
      PANEL 6 — Onto the rice, then the toppings
+     drop: swipe down to slide it onto the rice · tap: three taps for toppings
      ===================================================================== */
   function panel6() {
-    const p = makePanel({ h: 330, caption: "Slide it onto the rice. A little green, a little ginger.",
-      label: "A bowl of white rice. Tip the pan so the katsu and egg slide on top, then tap to add spring onion and pickled ginger." });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 330, caption: "Slide it onto the rice. A little green, a little ginger.",
+      label: "A bowl of white rice. Swipe down to slide the katsu and egg on top, then tap the bowl to add spring onion and pickled ginger." });
     draw(p.svg, ART.backdrop(330));
     draw(p.svg, ART.riceBowl(), "translate(200 214)");
-    const panG = draw(p.svg, ART.pan(), "translate(150 92) scale(.6) rotate(0)");
+    const panG = draw(p.svg, ART.pan(), "translate(186 86) scale(.6)");
     panG.classList.add("ot-move");
-    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(150 90) scale(.42)");
+    const kat = draw(p.svg, `<g opacity=".9">${ART.egg()}</g>` + ART.katsu(state.kind), "translate(186 84) scale(.42)");
     kat.classList.add("ot-move");
     kat.style.setProperty("--kc", katsuColour(1));
-    kat.querySelectorAll(".ot-piece").forEach(pc => pc.setAttribute("transform", `translate(${(+pc.dataset.i) * 7} 0)`));
+    spreadPieces(kat);
     const tops = draw(p.svg, "", "translate(200 196)");
     const steamG = draw(p.svg, ART.steam(1.3), "translate(200 160)");
     setSteam(steamG, 0.75);
-    let phase = "tip", taps = 0, idle = 0, started = false;
-    const h = hint(p, 37, 28, "tip the pan");
+    let phase = "drop", taps = 0;
 
-    function tip() {
-      if (phase !== "tip") return;
+    setGesture(p, { type: "swipe", label: "swipe down", fn: () => {
+      if (phase !== "drop") return;
       phase = "slide";
-      h.gone();
-      panG.setAttribute("transform", "translate(230 92) scale(.6) rotate(28)");
+      setGesture(p, null);
+      panG.setAttribute("transform", "translate(250 96) scale(.6) rotate(28)");
       kat.setAttribute("transform", "translate(200 194) scale(.66)");
       sfx(p.svg, "するっ", 320, 150, 30);
       later(() => {
-        phase = "top"; idle = 0;
+        phase = "top";
         panG.style.transition = "opacity .8s ease, transform .9s ease";
         panG.style.opacity = "0";
-        p.h2 = hint(p, 50, 58, "tap to add toppings");
+        setGesture(p, { type: "tap", at: { x: 200, y: 190 }, r: 80, label: "tap for toppings", fn: topping });
       }, 1000);
-    }
+    } });
 
     function topping() {
       if (phase !== "top") return;
       taps++;
-      idle = 0;
-      if (p.h2) p.h2.gone();
       let m = "";
       for (let i = 0; i < 4; i++) {
         const x = -60 + ((taps * 37 + i * 41) % 120), y = -14 + ((taps * 13 + i * 9) % 22);
         m += `<g transform="translate(${x} ${y}) rotate(${(i * 47 + taps * 31) % 180})">${i % 2 ? ART.ginger() : ART.onionRing()}</g>`;
       }
-      tops.insertAdjacentHTML("beforeend", `<g class="ot-pop" style="animation:none">${m}</g>`);
+      tops.insertAdjacentHTML("beforeend", m);
       if (taps >= 3) { phase = "done"; done(p, panel7, 0.16, 900); }
+      else cueLabel(p, taps === 1 ? "tap again" : "one more");
     }
-
-    p.svg.addEventListener("pointerdown", () => {
-      started = true;
-      if (phase === "tip") tip(); else topping();
-    });
-    tickFn = dt => {
-      if (!started) return;
-      idle += dt;
-      if (phase === "tip" && idle > 3) tip();
-      if (phase === "top" && idle > 3) topping();
-    };
   }
 
   /* =====================================================================
      PANEL 7 — The handover
+     tap: tap the bowl to take it
      ===================================================================== */
   function panel7() {
-    const p = makePanel({ h: 400, caption: "",
-      label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas." });
-    p.el.classList.add("ot-live");
+    const p = gamePanel({ h: 400, caption: "",
+      label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas. Tap the bowl to take it." });
     draw(p.svg, `<rect width="400" height="400" fill="#fbf4e6"/>`);
     draw(p.svg, ART.sun(140), "translate(160 146)");
     draw(p.svg, ART.chef(), "translate(166 136)");
@@ -1003,22 +999,21 @@ function startGame(stage, cardComplete) {
        <g transform="translate(0 -40)">${ART.steam(1.2)}</g>`,
       "translate(166 300)");
     bowlG.classList.add("ot-move");
-    bowlG.style.cursor = "pointer";
-    bowlG.style.transformBox = "fill-box";
     setSteam(bowlG, 0.9);
-    p.svg.querySelectorAll(".ot-piece").forEach(pc => pc.setAttribute("transform", `translate(${(+pc.dataset.i) * 7} 0)`));
+    spreadPieces(bowlG);
 
     const bubble = document.createElement("div");
     bubble.className = "ot-bubble";
     bubble.textContent = "One regular, for " + toName + ". Merry Christmas.";
     p.el.append(bubble);
-    const h = hint(p, 48, 80, "take the bowl");
     let taken = false;
+
+    later(() => setGesture(p, { type: "tap", at: { x: 166, y: 300 }, r: 90, label: "tap to take it", fn: take }), 900);
 
     function take() {
       if (taken) return;
       taken = true;
-      h.gone();
+      setGesture(p, null);
       bowlG.setAttribute("transform", "translate(180 320) scale(1.22)");
       warmUp(0.2);
       p.el.style.setProperty("--pw", "1");
@@ -1033,7 +1028,6 @@ function startGame(stage, cardComplete) {
         cardComplete();
       }, 2200);
     }
-    p.svg.addEventListener("pointerdown", take);
   }
 
   panel1();

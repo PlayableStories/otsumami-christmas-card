@@ -1109,7 +1109,18 @@ function startGame(stage, cardComplete) {
     const p = gamePanel({ h: 400, caption: "",
       label: "The chef holds out a steaming bowl and says: One regular, for " + toName + ". Merry Christmas. Tap the bowl to take it." });
     // The whole handover is one rendered scene: chef, sun and the bowl for this order.
-    const scene = draw(p.svg, `<image href="${artUrl("chef-handover-" + state.kind)}" x="0" y="0" width="400" height="400"/>`);
+    const href = artUrl("chef-handover-" + state.kind);
+    draw(p.svg, `<image href="${href}" x="0" y="0" width="400" height="400"/>`);
+    // The bowl, lifted out of the same picture with a soft-edged mask, so only the bowl can zoom.
+    const BX = 158, BY = 328;
+    const bowlG = draw(p.svg, `<defs>
+        <radialGradient id="ot-bowl-fade"><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <mask id="ot-bowl-m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+          <ellipse cx="${BX}" cy="${BY}" rx="92" ry="66" fill="url(#ot-bowl-fade)"/></mask></defs>
+      <g mask="url(#ot-bowl-m)"><image href="${href}" x="0" y="0" width="400" height="400"/></g>`);
+    bowlG.style.transformBox = "view-box";
+    bowlG.style.transformOrigin = BX + "px " + BY + "px";
+    bowlG.style.transition = "transform .9s cubic-bezier(.3,.7,.3,1)";
     const steamG = draw(p.svg, ART.steam(0.8), "translate(112 292)");
     setSteam(steamG, 0.9);
 
@@ -1125,6 +1136,7 @@ function startGame(stage, cardComplete) {
       if (taken) return;
       taken = true;
       setGesture(p, null);
+      bowlG.style.transform = "scale(1.16)";
       warmUp(0.2);
       p.el.style.setProperty("--pw", "1");
       bubble.textContent = "Enjoy it, " + toName + ". Same time next week?";

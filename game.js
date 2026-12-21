@@ -144,7 +144,7 @@ function startGame(stage, cardComplete) {
     @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
     @keyframes ot-nudge-c { 0%,100% { transform:translate(-50%,-50%) } 25% { transform:translate(calc(-50% - 8px),-50%) } 75% { transform:translate(calc(-50% + 8px),-50%) } }
     @keyframes ot-pulse { 0%,100% { transform:scale(.85); opacity:.75 } 50% { transform:scale(1.15); opacity:1 } }
-    .ot-fog { position:absolute; z-index:2; pointer-events:none; left:22%; width:52%; top:56%;
+    .ot-fog { position:absolute; z-index:2; pointer-events:none; left:24%; width:50%; top:62%;
       display:block; text-align:center; text-wrap:balance;
       font: 14px/1.28 'Yuji Syuku', Caveat, Georgia, serif; color: #fff;
       text-shadow: 0 0 3px rgba(30,40,60,.95), 0 0 8px rgba(30,40,60,.7); }
@@ -512,7 +512,7 @@ function startGame(stage, cardComplete) {
      ===================================================================== */
   // Image address. A single-file copy of the card can supply window.OT_ART = { name: dataURL }.
   const artUrl = name => (window.OT_ART && window.OT_ART[name]) || "assets/art/" + name + ".webp";
-  const IMG = {"pot-of-oil": [900, 411], "chopping-board": [900, 387], "knife": [101, 700], "pan-with-tare": [1000, 353], "egg-layer": [800, 300], "egg-bowl": [500, 375], "lid": [900, 398], "rice-bowl": [900, 651], "cutlet-chicken": [800, 330], "cutlet-aubergine": [800, 279], "sun": [886, 900], "bg-street": [1200, 900], "bg-kitchen": [1200, 900], "chef-handover-chicken": [1200, 1200], "chef-handover-aubergine": [1200, 1200], "onion": [140, 138], "ginger": [140, 47]};
+  const IMG = {"pot-of-oil": [900, 411], "chopping-board": [900, 387], "knife": [101, 700], "pan-with-tare": [1000, 353], "egg-layer": [800, 300], "egg-bowl": [500, 375], "lid": [900, 571], "rice-bowl": [900, 651], "cutlet-chicken": [800, 330], "cutlet-aubergine": [800, 279], "sun": [886, 900], "bg-street": [1200, 900], "bg-kitchen": [1200, 900], "chef-handover-chicken": [1200, 1200], "chef-handover-aubergine": [1200, 1200], "onion": [140, 138], "ginger": [140, 47]};
   function fit(name, x, y, w, h) {
     const [iw, ih] = IMG[name], k = Math.min(w / iw, h / ih), W = iw * k, H = ih * k;
     return { x: x + (w - W) / 2, y: y + (h - H) / 2, w: W, h: H };
@@ -522,7 +522,14 @@ function startGame(stage, cardComplete) {
     return `<image href="${artUrl(name)}" x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" preserveAspectRatio="none" ${extra || ""}/>`;
   }
   const CUT_BOX = { chicken: [-89.7, -34.1, 174, 70], aubergine: [-84.8, -27.4, 167.6, 55.8] };
-  const LID_BOX = [-134, -104, 268, 116];
+  // The lid is placed in the pan's own coordinates so its rim sits exactly on the pan's rim.
+  // Rim of pan-with-tare (measured on the image): x from 0 to 1286 of 1710 px, front edge at 0.94 of the height.
+  function lidBox() {
+    const r = fit("pan-with-tare", -130, -54, 328, 108);
+    const x0 = r.x, x1 = r.x + r.w * (1286 / 1710), front = r.y + r.h * 0.94;
+    const w = x1 - x0, h = w * IMG.lid[1] / IMG.lid[0];
+    return [x0, front - h, w, h];
+  }
   const svgDefs = ART.defs;
   Object.assign(ART, {
     defs() {
@@ -532,7 +539,7 @@ function startGame(stage, cardComplete) {
         <filter id="ot-fry"><feColorMatrix id="ot-fry-m" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
         ${mask("ot-m-chicken", "cutlet-chicken", CUT_BOX.chicken)}
         ${mask("ot-m-aubergine", "cutlet-aubergine", CUT_BOX.aubergine)}
-        ${mask("ot-m-lid", "lid", LID_BOX)}`;
+        ${mask("ot-m-lid", "lid", lidBox())}`;
     },
     backdrop(h) {
       return `<image href="${artUrl("bg-kitchen")}" x="0" y="0" width="400" height="${h}" preserveAspectRatio="xMidYMax slice"/>`;
@@ -587,7 +594,7 @@ function startGame(stage, cardComplete) {
     egg() { return `<g class="ot-egg">${img("egg-layer", -94, -36, 190, 70)}</g>`; },
     eggBowl() { return img("egg-bowl", -44, -30, 88, 66); },
     lid() {
-      const b = LID_BOX;
+      const b = lidBox();
       return img("lid", b[0], b[1], b[2], b[3]) +
         `<g mask="url(#ot-m-lid)"><rect class="ot-lidfog" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="#ffffff" opacity="0"/></g>`;
     },
@@ -1011,7 +1018,7 @@ function startGame(stage, cardComplete) {
     const kat = draw(p.svg, ART.katsu(state.kind) + `<g transform="scale(.85)" opacity=".9">${ART.egg()}</g>`, "translate(188 258) scale(.92)");
     kat.style.setProperty("--kc", katsuColour(1));
     spreadPieces(kat);
-    const lid = draw(p.svg, ART.lid(), "translate(190 112) scale(.9)");
+    const lid = draw(p.svg, ART.lid(), "translate(200 120)");
     lid.classList.add("ot-move");
     const steamG = draw(p.svg, ART.steam(1.4), "translate(200 230)");
     setSteam(steamG, 0.5);
@@ -1033,7 +1040,7 @@ function startGame(stage, cardComplete) {
       if (phase !== "drop") return;
       phase = "wait"; t = 0;
       setGesture(p, null);
-      lid.setAttribute("transform", "translate(190 252) scale(.9)");
+      lid.setAttribute("transform", "translate(200 262)");
       sfx(p.svg, "コトッ", 320, 200, 28);
     } });
 
@@ -1046,7 +1053,7 @@ function startGame(stage, cardComplete) {
       spans.forEach((s, i) => { if (i <= showUpTo) s.classList.add("ot-on"); });
       if (t > 10.5) {
         phase = "lift";
-        lid.setAttribute("transform", "translate(190 40) scale(.9)");
+        lid.setAttribute("transform", "translate(200 60)");
         lid.style.transition = "transform 1.1s ease, opacity 1.1s ease";
         lid.style.opacity = "0";
         fogDiv.style.transition = "opacity 1s ease";

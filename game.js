@@ -142,22 +142,21 @@ function startGame(stage, cardComplete) {
     @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
     @keyframes ot-nudge-c { 0%,100% { transform:translate(-50%,-50%) } 25% { transform:translate(calc(-50% - 8px),-50%) } 75% { transform:translate(calc(-50% + 8px),-50%) } }
     @keyframes ot-pulse { 0%,100% { transform:scale(.85); opacity:.75 } 50% { transform:scale(1.15); opacity:1 } }
-    .ot-wisp { opacity:0; transform-box: fill-box; transform-origin: 50% 100%; animation: ot-rise 3.2s ease-in-out infinite; }
+    .ot-steam { opacity:.5; transition: opacity .9s ease; }
+    .ot-wisp { opacity:0; animation: ot-rise 3.2s ease-in-out infinite; }
     .ot-wisp path { fill:none; stroke-linecap:round; }
     .ot-wa { stroke: rgba(70,76,96,.32); stroke-width:9; } .ot-wb { stroke:#fff; stroke-width:4.5; }
     .ot-wisp:nth-child(2) { animation-delay: 1.1s } .ot-wisp:nth-child(3) { animation-delay: 2.1s }
-    .ot-puff circle { fill:#fff; opacity:0; transform-box: fill-box; transform-origin: center;
-      animation: ot-puff 1.8s ease-out forwards; filter: blur(2px); }
-    @keyframes ot-puff { 0% { transform: scale(.3); opacity:0 } 18% { opacity:.92 } 100% { transform: scale(1.9) translateY(-40px); opacity:0 } }
-    @keyframes ot-rise { 0% { transform: translateY(14px) scaleY(.6); opacity:0 } 35% { opacity: var(--so, .5) }
-      100% { transform: translateY(-22px) scaleY(1.1); opacity:0 } }
-    .ot-sfx { font-family:'Yuji Syuku', 'Hiragino Mincho ProN', serif; font-weight:700; fill:#fff; stroke:var(--ink);
-      stroke-width:5; paint-order: stroke; letter-spacing:2px; }
-    .ot-pop { animation: ot-pop .9s ease-out forwards; transform-box: fill-box; transform-origin:center; }
-    @keyframes ot-pop { 0% { opacity:0; transform:scale(.4) rotate(-8deg) } 25% { opacity:1; transform:scale(1.15) rotate(-4deg) }
-      100% { opacity:0; transform:scale(1) translateY(-14px) rotate(-4deg) } }
-    .ot-bub { transform-box: fill-box; transform-origin:center; animation: ot-bub 1.1s ease-in infinite; }
-    @keyframes ot-bub { 0% { transform: translateY(6px) scale(.3); opacity:0 } 40% { opacity:1 } 100% { transform: translateY(-16px) scale(1); opacity:0 } }
+    @keyframes ot-rise { 0% { transform: translateY(14px); opacity:0 } 35% { opacity:1 } 100% { transform: translateY(-24px); opacity:0 } }
+    .ot-sfx { position:absolute; z-index:3; pointer-events:none; white-space:nowrap; line-height:1;
+      font-family:'Yuji Syuku', 'Hiragino Mincho ProN', 'Yu Mincho', serif; font-weight:700; color:#fff; letter-spacing:2px;
+      text-shadow: -2px -2px 0 #1b1a1a, 2px -2px 0 #1b1a1a, -2px 2px 0 #1b1a1a, 2px 2px 0 #1b1a1a,
+                   0 -2.5px 0 #1b1a1a, 0 2.5px 0 #1b1a1a, -2.5px 0 0 #1b1a1a, 2.5px 0 0 #1b1a1a;
+      opacity:0; transform: translate(-50%, -50%); animation: ot-sfx 1.8s ease-out forwards; }
+    @keyframes ot-sfx { 0% { opacity:0; transform: translate(-50%, -35%) } 20% { opacity:1; transform: translate(-50%, -50%) }
+      70% { opacity:1; transform: translate(-50%, -62%) } 100% { opacity:0; transform: translate(-50%, -75%) } }
+    .ot-bub { animation: ot-bub 1.1s ease-in infinite; }
+    @keyframes ot-bub { 0% { transform: translateY(6px); opacity:0 } 40% { opacity:1 } 100% { transform: translateY(-16px); opacity:0 } }
     .ot-snow { animation: ot-snow linear infinite; }
     @keyframes ot-snow { from { transform: translateY(-20px) } to { transform: translateY(320px) } }
     .ot-move { transition: transform .9s cubic-bezier(.3,.7,.3,1); }
@@ -167,7 +166,7 @@ function startGame(stage, cardComplete) {
       .ot-panel { transition: opacity .2s ease; transform:none; }
       .ot-tap i, .ot-hold i, .ot-wisp, .ot-bub, .ot-snow { animation:none; }
       .ot-swipe i { animation:none; top:calc(100% - 60px); }
-      .ot-wisp { opacity: var(--so, .5); }
+      .ot-wisp { opacity:1; }
       .ot-move { transition:none; }
     }
   `;
@@ -745,15 +744,17 @@ function startGame(stage, cardComplete) {
     p.svg.addEventListener("pointercancel", release);
   }
 
+  // A sound word (ジュワ…, ザク …) laid over the panel as ordinary text, at a point in SVG units.
   function sfx(svg, text, x, y, size) {
-    const t = document.createElementNS(NS, "text");
-    t.setAttribute("x", x); t.setAttribute("y", y);
-    t.setAttribute("class", "ot-sfx ot-pop");
-    t.setAttribute("font-size", size || 34);
-    t.setAttribute("text-anchor", "middle");
-    t.textContent = text;
-    svg.append(t);
-    later(() => t.remove(), 1000);
+    const panel = svg.parentNode, h = svg.viewBox.baseVal.height || 300;
+    const d = document.createElement("div");
+    d.className = "ot-sfx";
+    d.textContent = text;
+    d.style.left = (x / 400 * 100) + "%";
+    d.style.top = (y / h * 100) + "%";
+    d.style.fontSize = ((size || 34) * (panel.clientWidth || 360) / 400).toFixed(1) + "px";
+    panel.append(d);
+    later(() => d.remove(), 2000);
   }
 
   // Raise the warmth. The strip background follows it; each panel keeps the warmth it was made with.
@@ -763,7 +764,7 @@ function startGame(stage, cardComplete) {
   }
 
   function setSteam(group, strength) {
-    group.querySelectorAll(".ot-steam").forEach(s => s.style.setProperty("--so", strength.toFixed(2)));
+    group.querySelectorAll(".ot-steam").forEach(s => { s.style.opacity = strength.toFixed(2); });
   }
 
   // Finish a panel and move on.
@@ -1043,10 +1044,17 @@ function startGame(stage, cardComplete) {
         let puff = "";
         for (let i = 0; i < 12; i++) {
           const a = i / 12 * Math.PI * 2, r = 30 + (i % 3) * 22;
-          puff += `<circle cx="${(Math.cos(a) * r * 1.6).toFixed(1)}" cy="${(Math.sin(a) * r * 0.6 - 20).toFixed(1)}" r="${26 + (i % 4) * 8}"
-            style="animation-delay:${(i % 4) * 0.08}s"/>`;
+          const cx = (Math.cos(a) * r * 1.6).toFixed(1), cy = Math.sin(a) * r * 0.6 - 20, R = 26 + (i % 4) * 8, dl = (i % 4) * 0.08;
+          puff += `<circle cx="${cx}" cy="${cy.toFixed(1)}" r="${(R * 0.3).toFixed(1)}" fill="#fff" opacity="0">
+            <animate attributeName="r" to="${(R * 1.9).toFixed(1)}" dur="1.8s" begin="indefinite" fill="freeze"/>
+            <animate attributeName="cy" to="${(cy - 40).toFixed(1)}" dur="1.8s" begin="indefinite" fill="freeze"/>
+            <animate attributeName="opacity" values="0;.9;0" keyTimes="0;.18;1" dur="1.8s" begin="indefinite" fill="freeze"/>
+          </circle>`;
+          void dl;
         }
-        draw(p.svg, `<g class="ot-puff">${puff}</g>`, "translate(196 222)");
+        const puffG = draw(p.svg, `<defs><filter id="ot-puff-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+          <g filter="url(#ot-puff-soft)">${puff}</g>`, "translate(196 222)");
+        puffG.querySelectorAll("animate").forEach(an => { try { an.beginElement(); } catch (_) { /* old browser: no cloud */ } });
         const burst = [[-60, 0, 2], [0, -20, 2.4], [60, 0, 2], [-110, 20, 1.6], [110, 20, 1.6]].map(([x, y, sc]) => {
           const g = draw(p.svg, ART.steam(sc), `translate(${200 + x} ${250 + y})`);
           setSteam(g, 0.95);

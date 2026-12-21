@@ -34,8 +34,6 @@ function startGame(stage, cardComplete) {
   // The recipient's name, read the same way shell.js reads it. Always used as text, never HTML.
   const toName = ((new URLSearchParams(location.search).get("to") || "").trim().slice(0, 40)) ||
                  ((CARD.defaults && CARD.defaults.to) || "friend");
-  const lidMessage = CARD.lidMessage ||
-    "The best things take a little time. Thank you for being one of our regulars this year.";
 
   const state = { kind: "chicken", warmth: 0, finished: false, learned: { swipe: false, tap: false } };
   let alive = true;
@@ -144,16 +142,13 @@ function startGame(stage, cardComplete) {
     @keyframes ot-nudge { 0%,100% { margin-left:0 } 25% { margin-left:-8px } 75% { margin-left:8px } }
     @keyframes ot-nudge-c { 0%,100% { transform:translate(-50%,-50%) } 25% { transform:translate(calc(-50% - 8px),-50%) } 75% { transform:translate(calc(-50% + 8px),-50%) } }
     @keyframes ot-pulse { 0%,100% { transform:scale(.85); opacity:.75 } 50% { transform:scale(1.15); opacity:1 } }
-    .ot-fog { position:absolute; z-index:2; pointer-events:none; left:24%; width:50%; top:62%;
-      display:block; text-align:center; text-wrap:balance;
-      font: 14px/1.28 'Yuji Syuku', Caveat, Georgia, serif; color: #fff;
-      text-shadow: 0 0 3px rgba(30,40,60,.95), 0 0 8px rgba(30,40,60,.7); }
-    .ot-fog span { opacity:0; transition: opacity 1.1s ease; }
-    .ot-fog span.ot-on { opacity:1; }
     .ot-wisp { opacity:0; transform-box: fill-box; transform-origin: 50% 100%; animation: ot-rise 3.2s ease-in-out infinite; }
     .ot-wisp path { fill:none; stroke-linecap:round; }
     .ot-wa { stroke: rgba(70,76,96,.32); stroke-width:9; } .ot-wb { stroke:#fff; stroke-width:4.5; }
     .ot-wisp:nth-child(2) { animation-delay: 1.1s } .ot-wisp:nth-child(3) { animation-delay: 2.1s }
+    .ot-puff circle { fill:#fff; opacity:0; transform-box: fill-box; transform-origin: center;
+      animation: ot-puff 1.8s ease-out forwards; filter: blur(2px); }
+    @keyframes ot-puff { 0% { transform: scale(.3); opacity:0 } 18% { opacity:.92 } 100% { transform: scale(1.9) translateY(-40px); opacity:0 } }
     @keyframes ot-rise { 0% { transform: translateY(14px) scaleY(.6); opacity:0 } 35% { opacity: var(--so, .5) }
       100% { transform: translateY(-22px) scaleY(1.1); opacity:0 } }
     .ot-sfx { font-family:'Yuji Syuku', 'Hiragino Mincho ProN', serif; font-weight:700; fill:#fff; stroke:var(--ink);
@@ -1006,12 +1001,13 @@ function startGame(stage, cardComplete) {
   }
 
   /* =====================================================================
-     PANEL 5 — Lid on, then wait. The message appears in the steam.
+     PANEL 5 — Lid on, then wait while the steam builds; a big burst of steam when it opens.
      drop: swipe down to put the lid on · then just wait
      ===================================================================== */
   function panel5() {
     const p = gamePanel({ h: 330, caption: "Lid on. Now, we wait.",
-      label: "Swipe down to put the lid on the pan. Steam fogs the lid and a message appears: " + lidMessage });
+      label: "Swipe down to put the lid on the pan, then wait while it steams." });
+    const WAIT = 7; // seconds of simmering under the lid
     draw(p.svg, ART.backdrop(330));
     draw(p.svg, `<g transform="translate(200 150)">${ART.sun(118)}</g>`).style.opacity = ".9";
     draw(p.svg, ART.pan(), "translate(200 262)");
@@ -1020,20 +1016,15 @@ function startGame(stage, cardComplete) {
     spreadPieces(kat);
     const lid = draw(p.svg, ART.lid(), "translate(200 120)");
     lid.classList.add("ot-move");
-    const steamG = draw(p.svg, ART.steam(1.4), "translate(200 230)");
-    setSteam(steamG, 0.5);
-    const fogDiv = document.createElement("div");
-    fogDiv.className = "ot-fog";
-    fogDiv.setAttribute("aria-live", "polite");
-    const words = lidMessage.split(/\s+/);
-    words.forEach((w, i) => {
-      const s = document.createElement("span");
-      s.textContent = w + (i < words.length - 1 ? " " : "");
-      fogDiv.append(s);
+
+    // Steam escapes from under the rim and around the knob. None shows until the lid is on;
+    // more wisps appear, and get stronger, the longer you wait.
+    const spots = [[-108, 30, .7], [104, 28, .7], [-70, -40, .8], [66, -44, .8], [-30, -80, .9], [24, -84, .9], [0, -100, 1], [-92, -8, .75], [92, -10, .75]];
+    const wisps = spots.map(([x, y, sc]) => {
+      const g = draw(p.svg, ART.steam(sc), `translate(${200 + x} ${262 + y})`);
+      g.style.display = "none";
+      return g;
     });
-    p.el.append(fogDiv);
-    const spans = [...fogDiv.children];
-    const fog = lid.querySelector(".ot-lidfog");
     let phase = "drop", t = 0;
 
     setGesture(p, { type: "swipe", label: "swipe down", hint: "cover with the lid", fn: () => {
@@ -1047,19 +1038,31 @@ function startGame(stage, cardComplete) {
     tickFn = dt => {
       if (phase !== "wait") return;
       t += dt;
-      // Fog builds over the lid, then the words appear one by one (about 7 seconds).
-      setSteam(steamG, Math.min(0.9, 0.5 + t / 8));
-      const showUpTo = Math.floor(((t - 1.2) / 6.5) * spans.length);
-      spans.forEach((s, i) => { if (i <= showUpTo) s.classList.add("ot-on"); });
-      if (t > 10.5) {
+      const k = Math.min(1, t / WAIT);
+      const showing = Math.min(wisps.length, Math.floor(k * wisps.length) + 1);
+      wisps.forEach((g, i) => {
+        if (i < showing && t > 0.6) { g.style.display = ""; setSteam(g, 0.25 + k * 0.7); }
+      });
+      if (t > WAIT) {
         phase = "lift";
         lid.setAttribute("transform", "translate(200 60)");
         lid.style.transition = "transform 1.1s ease, opacity 1.1s ease";
         lid.style.opacity = "0";
-        fogDiv.style.transition = "opacity 1s ease";
-        fogDiv.style.opacity = "0";
-        sfx(p.svg, "ほかほか", 200, 170, 36);
-        done(p, panel6, 0.22, 1400);
+        // A big cloud of steam as the lid comes off.
+        let puff = "";
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2, r = 30 + (i % 3) * 22;
+          puff += `<circle cx="${(Math.cos(a) * r * 1.6).toFixed(1)}" cy="${(Math.sin(a) * r * 0.6 - 20).toFixed(1)}" r="${26 + (i % 4) * 8}"
+            style="animation-delay:${(i % 4) * 0.08}s"/>`;
+        }
+        draw(p.svg, `<g class="ot-puff">${puff}</g>`, "translate(196 222)");
+        [[-60, 0, 2], [0, -20, 2.4], [60, 0, 2], [-110, 20, 1.6], [110, 20, 1.6]].forEach(([x, y, sc]) => {
+          const g = draw(p.svg, ART.steam(sc), `translate(${200 + x} ${250 + y})`);
+          setSteam(g, 0.95);
+        });
+        wisps.forEach(g => setSteam(g, 0.95));
+        sfx(p.svg, "ほかほか", 200, 120, 36);
+        done(p, panel6, 0.22, 1900);
       }
     };
   }

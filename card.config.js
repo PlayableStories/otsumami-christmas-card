@@ -21,8 +21,6 @@ window.CARD = {
     message: "Merry Christmas! Something warm from Otsumami Japan.\nPlay it to the end — your regular is waiting."
   },
 
-  // The Christmas message that appears in the steam on the pan lid (panel 5).
-  lidMessage: "The best things take a little time. Thank you for being one of our regulars this year.",
 
   // Colours of the card. Any CSS colour works.
   colours: {
